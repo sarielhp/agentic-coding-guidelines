@@ -1,0 +1,83 @@
+<?xml version="1.0"?>
+<!DOCTYPE module PUBLIC
+    "-//Checkstyle//DTD Checkstyle Configuration 1.3//EN"
+    "https://checkstyle.org/dtds/configuration_1_3.dtd">
+<!--
+  Java standards baseline for Checkstyle 10+ (~/prog/standards/java/GUIDELINES.md).
+  Copy to config/checkstyle/checkstyle.xml to adapt it for a project.
+  Layout and indentation are google-java-format's job; method length tiers,
+  decision points and the idiom rules are java-audit's. This file enforces what
+  Checkstyle checks best: nesting, parameters, imports, catch hygiene, naming.
+  A documented catch of Exception/Throwable carries "// boundary: <reason>" on the
+  catch line or the line above it.
+-->
+<module name="Checker">
+  <property name="charset" value="UTF-8"/>
+  <property name="severity" value="error"/>
+  <property name="fileExtensions" value="java"/>
+
+  <module name="FileTabCharacter"/>
+  <module name="NewlineAtEndOfFile"/>
+  <module name="LineLength">
+    <property name="max" value="100"/>
+    <property name="ignorePattern" value="^(package|import) .*|https?://"/>
+  </module>
+
+  <module name="TreeWalker">
+    <!-- Nesting: four levels in all (java-audit counts every control structure). -->
+    <module name="NestedIfDepth"><property name="max" value="3"/></module>
+    <module name="NestedForDepth"><property name="max" value="3"/></module>
+    <module name="NestedTryDepth"><property name="max" value="2"/></module>
+
+    <!-- Parameter dumping. Constructors and overrides are exempt. -->
+    <module name="ParameterNumber">
+      <property name="max" value="5"/>
+      <property name="ignoreOverriddenMethods" value="true"/>
+      <property name="tokens" value="METHOD_DEF"/>
+    </module>
+
+    <!-- Exceptions -->
+    <module name="EmptyCatchBlock"/>
+    <module name="IllegalCatch"/>
+    <module name="MutableException"/>
+
+    <!-- Imports -->
+    <module name="AvoidStarImport"/>
+    <module name="RedundantImport"/>
+    <module name="UnusedImports"/>
+    <module name="IllegalImport"/>
+
+    <!-- Coding -->
+    <module name="NeedBraces"/>
+    <module name="OneStatementPerLine"/>
+    <module name="MultipleVariableDeclarations"/>
+    <module name="EqualsHashCode"/>
+    <module name="StringLiteralEquality"/>
+    <module name="SimplifyBooleanExpression"/>
+    <module name="SimplifyBooleanReturn"/>
+    <module name="FallThrough"/>
+    <module name="ModifiedControlVariable"/>
+    <module name="InnerAssignment"/>
+
+    <!-- Design and naming -->
+    <module name="OneTopLevelClass"/>
+    <module name="OuterTypeFilename"/>
+    <module name="HideUtilityClassConstructor"/>
+    <module name="FinalClass"/>
+    <module name="PackageName">
+      <property name="format" value="^[a-z]+(\.[a-z][a-z0-9]*)*$"/>
+    </module>
+    <module name="TypeName"/>
+    <module name="MethodName"/>
+    <module name="ConstantName"/>
+    <module name="MemberName"/>
+    <module name="LocalVariableName"/>
+    <module name="ParameterName"/>
+
+    <module name="SuppressWithNearbyCommentFilter">
+      <property name="commentFormat" value="boundary:"/>
+      <property name="checkFormat" value="IllegalCatch"/>
+      <property name="influenceFormat" value="1"/>
+    </module>
+  </module>
+</module>

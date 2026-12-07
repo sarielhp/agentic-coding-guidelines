@@ -20,3 +20,12 @@ Validate changed Ruby implementation files with strict `ruby-audit --include-tes
 rtk proxy ruby test/julia_audit_test.rb
 JULIA_STANDARDS_ENV=~/.julia/environments/standards-julia rtk proxy ruby test/julia_static_analysis_test.rb
 ```
+
+## Java tests
+
+`java_audit_test.rb` exercises `java/bin/java-audit` and its metrics helper `java-ast-metrics.java` on small Java fixtures (exact depth/decision-point/line counts, flat switches and case guards, lambdas and anonymous classes, tiers, parameter and file limits, trap and idiom rules, strict and non-strict exit status, parse errors, a missing `java`). It needs a JDK 21 or later on PATH (java with the `jdk.compiler` module) and skips itself otherwise. `java_static_analysis_test.rb` exercises `java-static-analysis` (configuration precedence, source roots, selected checks, failures, missing analyzers, lockfile and compiled-class requirements, the tools home) and `java-install-tools --list/--dry-run/--check-only` with stub analyzers; it downloads and installs nothing.
+
+```bash
+rtk proxy ruby test/java_audit_test.rb
+rtk proxy ruby test/java_static_analysis_test.rb
+```

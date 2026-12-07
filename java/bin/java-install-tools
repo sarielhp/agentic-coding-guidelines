@@ -1,0 +1,206 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# ==============================================================================
+# ~/prog/standards/java/bin/java-install-tools
+#
+# Installs pinned versions of the Java analyzers into a user-owned prefix
+# (default $JAVA_STANDARDS_HOME or ~/.local/share/standards-java):
+#   PREFIX/opt/<tool>-<version>/   downloaded jars, distributions and binaries
+#   PREFIX/bin/<tool>              launchers that java-static-analysis finds
+# Downloads come from the projects' GitHub releases over HTTPS (curl). Nothing is
+# run with sudo, and a prefix whose bin directory is ~/bin or ~/.local/bin is
+# refused: putting launchers there needs its own explicit authorization.
+# Run only when the user authorizes tool bootstrap; checks never call this.
+# ==============================================================================
+
+require 'fileutils'
+require 'optparse'
+require 'rbconfig'
+
+GITHUB = 'https://github.com'
+GJF_EXPORTS = %w[api code file parser tree util].map do |package|
+  "--add-exports=jdk.compiler/com.sun.tools.javac.#{package}=ALL-UNNAMED"
+end.freeze
+
+TOOLS = {
+  'google-java-format' => {
+    version: '2.0.0', kind: :jar, jvm_args: GJF_EXPORTS, desc: 'Formatter (google-java-format)',
+    url: "#{GITHUB}/google/google-java-format/releases/download/v2.0.0/google-java-format-2.0.0-all-deps.jar"
+  },
+  'checkstyle' => {
+    version: '14.5.0', kind: :jar, jvm_args: [].freeze, desc: 'Style and structure checker',
+    url: "#{GITHUB}/checkstyle/checkstyle/releases/download/checkstyle-14.5.0/checkstyle-14.5.0-all.jar"
+  },
+  'pmd' => {
+    version: '7.30.0', kind: :zip, root: 'pmd-bin-7.30.0', launcher: 'bin/pmd', desc: 'Source code analyzer',
+    url: "#{GITHUB}/pmd/pmd/releases/download/pmd_releases%2F7.30.0/pmd-dist-7.30.0-bin.zip"
+  },
+  'spotbugs' => {
+    version: '4.10.5', kind: :tgz, root: 'spotbugs-4.10.5', launcher: 'bin/spotbugs', desc: 'Bytecode bug finder',
+    url: "#{GITHUB}/spotbugs/spotbugs/releases/download/4.10.5/spotbugs-4.10.5.tgz"
+  },
+  'osv-scanner' => {
+    version: '2.7.1', kind: :binary, desc: 'Dependency vulnerability scanner (OSV database)',
+    url: "#{GITHUB}/google/osv-scanner/releases/download/v2.7.1/osv-scanner_%<platform>s"
+  }
+}.freeze
+
+def default_prefix
+  File.expand_path(ENV.fetch('JAVA_STANDARDS_HOME', '~/.local/share/standards-java'))
+end
+
+def refuse_shared_bin(prefix)
+  bin = File.join(prefix, 'bin')
+  shared = [File.expand_path('~/bin'), File.expand_path('~/.local/bin')]
+  return unless shared.include?(bin)
+
+  raise "refusing to install launchers into #{bin}; choose a prefix such as #{default_prefix}"
+end
+
+def platform
+  os = RbConfig::CONFIG['host_os'][/linux|darwin/] or raise 'osv-scanner: unsupported operating system'
+  arch = RbConfig::CONFIG['host_cpu'].match?(/arm64|aarch64/) ? 'arm64' : 'amd64'
+  "#{os}_#{arch}"
+end
+
+def home_for(name, info, prefix)
+  File.join(prefix, 'opt', "#{name}-#{info[:version]}")
+end
+
+def launcher_path(name, prefix)
+  File.join(prefix, 'bin', name)
+end
+
+def installed?(name, info, prefix)
+  File.executable?(launcher_path(name, prefix)) && File.exist?(home_for(name, info, prefix))
+end
+
+def download(url, destination)
+  FileUtils.mkdir_p(File.dirname(destination))
+  ok = system('curl', '-fsSL', '--proto', '=https', '--retry', '2', '-o', destination, url)
+  raise "download failed: #{url}" unless ok
+end
+
+def run!(*command)
+  raise "command failed: #{command.join(' ')}" unless system(*command)
+end
+
+def write_launcher(path, body)
+  FileUtils.mkdir_p(File.dirname(path))
+  File.write(path, "#!/bin/sh\n# Installed by java-install-tools.\n#{body}\n")
+  File.chmod(0o755, path)
+end
+
+def java_launcher(jar, jvm_args)
+  args = (jvm_args + ['-jar', jar]).map { |arg| "'#{arg}'" }.join(' ')
+  "exec \"${JAVA_HOME:+$JAVA_HOME/bin/}java\" #{args} \"$@\""
+end
+
+# Fetches one tool into PREFIX/opt and writes its launcher into PREFIX/bin.
+def install(name, info, prefix)
+  home = home_for(name, info, prefix)
+  FileUtils.rm_rf(home)
+  case info[:kind]
+  when :jar then install_jar(name, info, home, prefix)
+  when :zip, :tgz then install_archive(name, info, home, prefix)
+  when :binary then install_binary(name, info, home, prefix)
+  end
+end
+
+def install_jar(name, info, home, prefix)
+  jar = File.join(home, "#{name}.jar")
+  download(info[:url], jar)
+  write_launcher(launcher_path(name, prefix), java_launcher(jar, info[:jvm_args]))
+end
+
+def install_archive(name, info, home, prefix)
+  archive = File.join(home, File.basename(info[:url]))
+  download(info[:url], archive)
+  info[:kind] == :zip ? run!('unzip', '-q', '-o', archive, '-d', home) : run!('tar', 'xzf', archive, '-C', home)
+  FileUtils.rm_f(archive)
+  target = File.join(home, info[:root], info[:launcher])
+  File.chmod(0o755, target)
+  write_launcher(launcher_path(name, prefix), "exec '#{target}' \"$@\"")
+end
+
+def install_binary(name, info, home, prefix)
+  binary = File.join(home, name)
+  download(format(info[:url], platform: platform), binary)
+  File.chmod(0o755, binary)
+  write_launcher(launcher_path(name, prefix), "exec '#{binary}' \"$@\"")
+end
+
+def parse_options(args)
+  options = { prefix: default_prefix, dry_run: false, check_only: false, force: false, list: false }
+  OptionParser.new do |opts|
+    opts.banner = 'Usage: java-install-tools [options] [tool_names...]'
+    opts.on('--prefix DIR', "Installation prefix (default: #{default_prefix})") { |v| options[:prefix] = File.expand_path(v) }
+    opts.on('--dry-run', 'Show what would be installed without downloading') { options[:dry_run] = true }
+    opts.on('--check-only', 'Report missing tools and exit nonzero if any; never installs') { options[:check_only] = true }
+    opts.on('--force', 'Reinstall tools that are already present') { options[:force] = true }
+    opts.on('-l', '--list', 'List the tools, versions and their state') { options[:list] = true }
+    opts.on('-h', '--help', 'Show this help') do
+      puts opts
+      exit 0
+    end
+  end.parse!(args)
+  options
+end
+
+def selected_tools(names)
+  unknown = names - TOOLS.keys
+  raise "unknown tool(s): #{unknown.join(', ')}; see --list" unless unknown.empty?
+
+  names.empty? ? TOOLS.keys : names
+end
+
+def list(prefix)
+  puts "\e[1mJava analysis tools (prefix #{prefix}):\e[0m\n\n"
+  TOOLS.each do |name, info|
+    state = installed?(name, info, prefix) ? "\e[32m[installed]\e[0m" : "\e[33m[not installed]\e[0m"
+    puts format("  \e[1m%<name>-20s\e[0m %<version>-8s %<state>-26s %<desc>s",
+                name: name, version: info[:version], state: state, desc: info[:desc])
+  end
+  0
+end
+
+def check_only(names, prefix)
+  missing = names.reject { |name| installed?(name, TOOLS.fetch(name), prefix) }
+  missing.each { |name| puts "  \e[33m✗\e[0m #{name} #{TOOLS.fetch(name)[:version]} missing in #{prefix}" }
+  puts "  \e[32m✔\e[0m all selected tools present in #{prefix}" if missing.empty?
+  missing.empty? ? 0 : 1
+end
+
+def install_selected(names, options)
+  prefix = options[:prefix]
+  names.each do |name|
+    info = TOOLS.fetch(name)
+    if installed?(name, info, prefix) && !options[:force]
+      puts "  \e[32m✔\e[0m #{name} #{info[:version]} already installed"
+      next
+    end
+    next puts("  \e[36m[DRY-RUN]\e[0m would install #{name} #{info[:version]} into #{prefix}") if options[:dry_run]
+
+    puts "  Installing #{name} #{info[:version]}..."
+    install(name, info, prefix)
+  end
+  puts "\nLaunchers are in #{File.join(prefix, 'bin')}; java-static-analysis finds them there." unless options[:dry_run]
+  0
+end
+
+def main
+  options = parse_options(ARGV)
+  refuse_shared_bin(options[:prefix])
+  return list(options[:prefix]) if options[:list]
+
+  names = selected_tools(ARGV)
+  return check_only(names, options[:prefix]) if options[:check_only]
+
+  install_selected(names, options)
+rescue StandardError => e
+  warn "java-install-tools: #{e.message}"
+  1
+end
+
+exit main

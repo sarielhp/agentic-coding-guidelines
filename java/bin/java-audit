@@ -1,0 +1,294 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# ==============================================================================
+# ~/prog/standards/java/bin/java-audit
+#
+# Sizing and cognitive-complexity auditor for Java. The measuring is done by
+# java-ast-metrics.java, which parses with the javac parser of the JDK
+# (module jdk.compiler, Java >= 21); this script applies the standards:
+# 1. Nesting depth <= 4
+# 2. Decision points <= 15 per method (20 for builders and dispatchers); a
+#    switch counts once
+# 3. Method length tiers: 110 code lines (builders 160, dispatchers 200, tests 250)
+# 4. Parameters <= 5 (overrides and constructors exempt)
+# 5. File sizing: warning above 800 lines, hard limit 1100 (test files 1600)
+# 6. Idiom and trap rules reported by the helper (empty or generic catch,
+#    else after a terminal statement, Optional fields/parameters, System.out
+#    outside main, temporary files outside the project tree)
+# Only --strict turns violations into a nonzero exit status; parse errors
+# always fail.
+# ==============================================================================
+
+require 'optparse'
+require File.join(__dir__, 'analysis_support')
+
+module JavaAudit
+  VERSION = '0.1.0'
+  HELPER = File.join(__dir__, 'java-ast-metrics.java')
+  BATCH = 400
+  TEST_FILE_LINES = 1600
+  TEST_FILE_SOFT = 1200
+  ALLOW_LONG_FILE = %r{^\s*//\s*java-audit: allow-long-file\b}
+
+  DEFAULTS = {
+    max: 1100,
+    soft: 800,
+    max_func: 110,
+    builder_max: 160,
+    dispatcher_max: 200,
+    test_func_max: 250,
+    max_depth: 4,
+    max_branches: 15,
+    builder_branches: 20,
+    max_params: 5,
+    include_tests: false,
+    strict: false,
+    quiet: false
+  }.freeze
+
+  BUILDER_PREFIXES = %w[build create init layout render generate cli args].freeze
+  DISPATCHER_PREFIXES = %w[handle dispatch execute route].freeze
+  DISPATCHER_NAMES = %w[actionPerformed].freeze
+
+  Definition = Struct.new(:file, :name, :line, :last_line, :lines, :depth, :branches, :params, :flags)
+  Finding = Struct.new(:file, :line, :severity, :rule, :message)
+  FileInfo = Struct.new(:file, :lines, :test)
+  Results = Struct.new(:files, :definitions, :findings, :errors)
+
+  # --- Measuring ----------------------------------------------------------------
+
+  def self.parse_record(fields, results)
+    case fields[0]
+    when 'FILE' then results.files << FileInfo.new(fields[1], fields[2].to_i, fields[3] == '1')
+    when 'DEF' then results.definitions << parse_definition(fields)
+    when 'FIND' then results.findings << Finding.new(fields[1], fields[2].to_i, fields[3].to_sym, fields[4], fields[5])
+    when 'ERR' then results.errors << "#{fields[1]}: #{fields[2]}"
+    end
+  end
+
+  def self.parse_definition(fields)
+    numbers = fields[3..8].map(&:to_i)
+    flags = fields[9] == '-' ? [] : fields[9].split(',')
+    Definition.new(fields[1], fields[2], *numbers, flags)
+  end
+
+  def self.measure(files)
+    results = Results.new([], [], [], [])
+    java = AnalysisSupport.java_executable
+    files.each_slice(BATCH) do |batch|
+      tests, production = batch.partition { |path| AnalysisSupport.test_file?(path) }
+      out, err, status = AnalysisSupport.capture(java, HELPER, '--prod', *production, '--test', *tests)
+      raise "java-ast-metrics failed:\n#{err}" unless status.success?
+
+      out.each_line { |line| parse_record(line.chomp.split("\t"), results) }
+    end
+    results
+  end
+
+  # --- Policy -------------------------------------------------------------------
+
+  def self.simple_name(definition)
+    definition.name.split('.').last
+  end
+
+  def self.test_method?(definition, test_files)
+    definition.flags.include?('test') || simple_name(definition).start_with?('test') ||
+      test_files.include?(definition.file)
+  end
+
+  def self.dispatcher?(definition)
+    name = simple_name(definition)
+    DISPATCHER_NAMES.include?(name) || DISPATCHER_PREFIXES.any? { |prefix| name.start_with?(prefix) }
+  end
+
+  def self.builder?(definition)
+    definition.flags.include?('ctor') || BUILDER_PREFIXES.any? { |prefix| simple_name(definition).start_with?(prefix) }
+  end
+
+  def self.line_limit(definition, test, options)
+    return options[:test_func_max] if test && !options[:include_tests]
+    return options[:dispatcher_max] if dispatcher?(definition) && definition.depth <= 2
+    return options[:builder_max] if builder?(definition) && definition.depth <= 3
+
+    options[:max_func]
+  end
+
+  def self.branch_limit(definition, options)
+    builder?(definition) || dispatcher?(definition) ? options[:builder_branches] : options[:max_branches]
+  end
+
+  # Test methods are exempt from the decision-point limit unless --include-tests.
+  def self.branch_issue(definition, test, options)
+    return nil if test && !options[:include_tests]
+
+    limit = branch_limit(definition, options)
+    "#{definition.branches} branches (limit #{limit})" if definition.branches > limit
+  end
+
+  def self.parameter_issue(definition, options)
+    return nil if definition.flags.intersect?(%w[override ctor])
+    return nil if definition.params <= options[:max_params]
+
+    "#{definition.params} parameters (limit #{options[:max_params]})"
+  end
+
+  def self.definition_issues(definition, test, options)
+    issues = []
+    limit = line_limit(definition, test, options)
+    issues << "#{definition.lines} lines (limit #{limit})" if definition.lines > limit
+    issues << "depth #{definition.depth} (limit #{options[:max_depth]})" if definition.depth > options[:max_depth]
+    issues << branch_issue(definition, test, options)
+    issues << parameter_issue(definition, options)
+    issues.compact
+  end
+
+  def self.method_violations(results, options)
+    test_files = results.files.select(&:test).to_set(&:file)
+    results.definitions.filter_map do |definition|
+      issues = definition_issues(definition, test_method?(definition, test_files), options)
+      [definition, issues] unless issues.empty?
+    end
+  end
+
+  def self.file_limits(info, options)
+    return [options[:max], options[:soft]] if !info.test || options[:include_tests]
+
+    [[options[:max], TEST_FILE_LINES].max, [options[:soft], TEST_FILE_SOFT].max]
+  end
+
+  def self.file_status(info, options)
+    hard, soft = file_limits(info, options)
+    return :pass if info.lines <= soft || File.read(info.file).match?(ALLOW_LONG_FILE)
+
+    info.lines > hard ? :hard : :soft
+  end
+
+  # --- Reporting ----------------------------------------------------------------
+
+  def self.header(root, options)
+    puts "\e[1m=== Java Sizing & Cognitive Audit (#{File.basename(root)}) ===\e[0m"
+    puts "Methods: hard limit #{options[:max_func]} lines (builders: #{options[:builder_max]}, " \
+         "dispatchers: #{options[:dispatcher_max]}, tests: #{options[:test_func_max]})"
+    puts "Complexity: max depth #{options[:max_depth]} | max branches #{options[:max_branches]} " \
+         "(builders/dispatchers: #{options[:builder_branches]}) | max parameters #{options[:max_params]}"
+    puts "Files: warn over #{options[:soft]} lines | hard limit #{options[:max]} lines " \
+         "(tests: #{TEST_FILE_LINES} lines)\n\n"
+  end
+
+  def self.print_methods(violations)
+    puts "\e[1mMethods\e[0m"
+    if violations.empty?
+      puts "  \e[32m[PASS]\e[0m all methods meet sizing and cognitive complexity limits"
+      return
+    end
+    violations.sort_by { |definition, _| -definition.lines }.each do |d, issues|
+      puts format("  \e[31m[FAIL]\e[0m %<lines>4d lines  %<file>s:%<line>d %<name>s() [%<issues>s]",
+                  lines: d.lines, file: d.file, line: d.line, name: d.name, issues: issues.join(', '))
+    end
+    puts "\n  Decompose in place: extract cohesive, domain-named helpers into the same class."
+    puts '  Do not slice methods into continuation fragments or pass more than 4 parameters to a helper.'
+  end
+
+  def self.print_files(results, options)
+    puts "\n\e[1mFiles\e[0m"
+    statuses = results.files.map { |info| [info, file_status(info, options)] }
+    statuses.each do |info, status|
+      next if status == :pass && options[:quiet]
+
+      label = { pass: "\e[32m[PASS]\e[0m", soft: "\e[33m[WARN]\e[0m", hard: "\e[31m[FAIL]\e[0m" }.fetch(status)
+      puts format('  %<label>s %<lines>4d lines  %<file>s', label: label, lines: info.lines, file: info.file)
+    end
+    statuses
+  end
+
+  def self.print_findings(results)
+    puts "\n\e[1mFindings\e[0m"
+    puts "  \e[32m[PASS]\e[0m no idiom or trap findings" if results.findings.empty?
+    results.findings.sort_by { |f| [f.file, f.line] }.each do |f|
+      label = f.severity == :trap ? "\e[31m[TRAP]\e[0m" : "\e[33m[WARN]\e[0m"
+      puts "  #{label} #{f.file}:#{f.line} [#{f.rule}] #{f.message}"
+    end
+    results.errors.each { |message| puts "  \e[31m[ERROR]\e[0m parse error: #{message}" }
+  end
+
+  def self.summary(results, violations, statuses, options)
+    count = ->(kind) { statuses.count { |_, status| status == kind } }
+    puts "\n\e[1mSummary:\e[0m #{results.files.size} files — #{count.call(:pass)} pass, " \
+         "#{count.call(:soft)} over #{options[:soft]}, #{count.call(:hard)} over their hard limit; " \
+         "#{violations.size} method(s) with violations; #{results.findings.size} finding(s)"
+  end
+
+  def self.report(results, root, options)
+    header(root, options)
+    violations = method_violations(results, options)
+    print_methods(violations)
+    statuses = print_files(results, options)
+    print_findings(results)
+    summary(results, violations, statuses, options)
+    return 1 unless results.errors.empty?
+
+    failures = violations.size + statuses.count { |_, status| status == :hard } + results.findings.size
+    return 0 unless options[:strict] && failures.positive?
+
+    warn "\n\e[31mError: #{failures} violation(s) in strict mode.\e[0m"
+    1
+  end
+
+  # --- Command line -------------------------------------------------------------
+
+  LIMIT_OPTIONS = {
+    max: ['-m', '--max LINES', 'Hard limit for file lines'],
+    soft: ['-s', '--soft LINES', 'Warning threshold for file lines'],
+    max_func: ['-f', '--max-func LINES', 'Hard limit for method lines'],
+    builder_max: [nil, '--builder-max LINES', 'Limit for builders and constructors'],
+    dispatcher_max: [nil, '--dispatcher-max LINES', 'Limit for flat event/switch dispatchers'],
+    test_func_max: [nil, '--test-func-max LINES', 'Limit for test methods'],
+    max_depth: [nil, '--max-depth DEPTH', 'Hard limit for control-flow nesting depth'],
+    max_branches: [nil, '--max-branches BRANCHES', 'Hard limit for method decision points'],
+    max_params: [nil, '--max-params COUNT', 'Hard limit for method parameters']
+  }.freeze
+
+  def self.parse_options(args)
+    options = DEFAULTS.dup
+    OptionParser.new do |opts|
+      opts.banner = 'Usage: java-audit [options] [files/directories...]'
+      LIMIT_OPTIONS.each do |key, (short, long, text)|
+        opts.on(*[short, long].compact, Integer, "#{text} (default: #{DEFAULTS[key]})") { |v| options[key] = v }
+      end
+      add_mode_options(opts, options)
+    end.parse!(args)
+    [options, args]
+  end
+
+  def self.add_mode_options(opts, options)
+    opts.on('--include-tests', 'Apply production limits to test methods and test files') do
+      options[:include_tests] = true
+    end
+    opts.on('--strict', 'Exit with error code if any limit is exceeded or any rule fires') { options[:strict] = true }
+    opts.on('-q', '--quiet', 'Show only warnings and violations') { options[:quiet] = true }
+    opts.on('--version', 'Show version and exit') do
+      puts "java-audit v#{VERSION}"
+      exit 0
+    end
+    opts.on('-h', '--help', 'Show this help') do
+      puts opts
+      exit 0
+    end
+  end
+
+  def self.run(args = ARGV)
+    options, paths = parse_options(args)
+    paths = ['.'] if paths.empty?
+    files = AnalysisSupport.java_files(paths)
+    abort 'no Java sources found in requested paths' if files.empty?
+
+    root = File.directory?(paths.first) ? File.expand_path(paths.first) : Dir.pwd
+    report(measure(files), root, options)
+  rescue StandardError => e
+    warn "java-audit: #{e.message}"
+    2
+  end
+end
+
+exit JavaAudit.run if $PROGRAM_NAME == __FILE__

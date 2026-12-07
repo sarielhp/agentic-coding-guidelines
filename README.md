@@ -4,6 +4,7 @@
 [![Rust Standards](https://img.shields.io/badge/Language-Rust-dea584?style=flat&logo=rust)](rust/GUIDELINES.md)
 [![Ruby Standards](https://img.shields.io/badge/Language-Ruby-CC342D?style=flat&logo=ruby)](ruby/GUIDELINES.md)
 [![Julia Standards](https://img.shields.io/badge/Language-Julia-9558B2?style=flat&logo=julia)](julia/GUIDELINES.md)
+[![Java Standards](https://img.shields.io/badge/Language-Java-ED8B00?style=flat&logo=openjdk)](java/GUIDELINES.md)
 [![Review Cycle](https://img.shields.io/badge/Workflow-Review%20Cycle-8A2BE2?style=flat)](workflow/README.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
@@ -33,7 +34,7 @@ Raw line counts are a crude proxy for code clarity. **Cognitive complexity** (ne
 
 1. **Cognitive Limits Over Raw Lines**: Control flow nesting is capped at **depth $\le 4$** (warn at 3), and conditional decision points at **branches $\le 15$**.
 2. **Cognitive Tiering**: Function length thresholds reflect architectural responsibility:
-   - **Standard Business Logic**: 20–60 lines (hard limit: **110 lines** in Go/Rust, **80 lines** in Ruby)
+   - **Standard Business Logic**: 20–60 lines (hard limit: **110 lines** in Go/Rust/Java, **80 lines** in Ruby)
    - **Declarative Builders & UI Layouts** (`build*`, `render*`, `View`, CLI args): Hard limit: **160 lines** (120 in Ruby)
    - **Event & Route Dispatchers** (`handle*`, `dispatch*`, flat `match`): Hard limit: **200 lines** (150 in Ruby)
    - **Integration & Unit Tests** (`Test*` / `#[test]` / `test_*`): Hard limit: **250 lines** (150 in Ruby)
@@ -77,6 +78,17 @@ agentic-coding-guidelines/
 │       ├── bump.rb          # Full-checked patch bump and verified upstream push
 │       ├── install.rb       # Declared installation and content verification
 │       └── release.rb       # Commit, bump, push, install
+├── java/
+│   ├── README.md             # Java quick reference & CLI usage
+│   ├── GUIDELINES.md         # Canonical Operational Guide (agent & human ready)
+│   ├── RATIONALE.md          # Exceptions, null boundaries, EDT, verbosity & tiering
+│   ├── bin/                  # Standalone verification CLI tools
+│   │   ├── java-audit        # Depth, decision-point, sizing & trap auditor (Ruby CLI)
+│   │   ├── java-ast-metrics.java # Metrics extractor on the JDK parser (jdk.compiler, no packages)
+│   │   ├── java-static-analysis # Checkstyle, PMD, osv-scanner; SpotBugs, google-java-format on request
+│   │   ├── analysis_support.rb # Required wrapper support
+│   │   └── java-install-tools # Pinned analyzer installer into a user prefix (separately authorized)
+│   └── templates/            # checkstyle.xml, pmd-ruleset.xml, AGENTS_SNIPPET.md (lifecycle tools not yet provided)
 ├── julia/
 │   ├── README.md             # Julia quick reference & CLI usage
 │   ├── GUIDELINES.md         # Canonical Operational Guide (agent & human ready)
@@ -122,7 +134,7 @@ agentic-coding-guidelines/
 │       ├── Makefile.snippet  # Delegates to canonical scripts
 │       ├── *.rb             # build/lint/test/gate/check/snapshot/commit/bump/install/release
 │       └── dot_rubocop.yml   # Balanced RuboCop configuration template
-├── test/                     # Rust/Ruby lifecycle and analyzer tests, Julia auditor tests, real language fixtures
+├── test/                     # Rust/Ruby lifecycle and analyzer tests, Julia and Java auditor tests, real language fixtures
 └── workflow/                 # Review-cycle CONTRACT (the engine lives in ~/prog/26/ruby/review_cycle)
     ├── README.md             # What a repository provides: tools/gate, tools/build, review_cycle.json
     └── templates/            # Project configuration templates
@@ -201,7 +213,7 @@ To bring any new or existing repository under these standards in 3 deterministic
 
 ### Step 1: Adopt language workflow templates
 
-Follow the language-specific bootstrap instructions in [Go](go/README.md), [Rust](rust/README.md), [Ruby](ruby/README.md), or [Julia](julia/README.md). Copy the entry points together with their helpers and settings; adapt the project artifact layout, checks, version source, and installation destinations. Include that language's Makefile and agent snippets. Existing projects require explicit migration; these templates do not update them automatically.
+Follow the language-specific bootstrap instructions in [Go](go/README.md), [Rust](rust/README.md), [Ruby](ruby/README.md), or [Julia](julia/README.md) ([Java](java/README.md) has auditors and analyzer configurations, but no lifecycle templates yet). Copy the entry points together with their helpers and settings; adapt the project artifact layout, checks, version source, and installation destinations. Include that language's Makefile and agent snippets. Existing projects require explicit migration; these templates do not update them automatically.
 
 ### Step 2: Bootstrap the Review & Quality Contract
 
@@ -273,6 +285,11 @@ Add the directives to your AI prompt or system instructions:
 - **Rationale**: Consult `~/prog/standards/ruby/RATIONALE.md` for block scoping, allocations, and anti-decomposition rules.
 - **Validation**: Small standalone scripts use syntax and strict `ruby-audit`; projects use the fast gate and full RuboCop/dependency/Flay review before release.
 
+## Java Engineering Standards
+- **Guidelines**: Follow `~/prog/standards/java/GUIDELINES.md` for cognitive limits (depth <= 4, branches <= 15, flat switch counts once), method/file tiers, null and exception boundaries, and EDT rules.
+- **Rationale**: Consult `~/prog/standards/java/RATIONALE.md` for the Java-specific agent traps (swallowed exceptions, field smuggling, ceremony classes, blocked EDT).
+- **Validation**: Enforce compliance before committing using `java-audit --strict` and `java-static-analysis` (Checkstyle, PMD, osv-scanner; SpotBugs on release).
+
 ## Autonomous Review & Remediation Loop
 - **Engine**: Execute closed-loop review and remediation using `review-cycle` (installed from `~/prog/26/ruby/review_cycle` via its `tools/install --link review-cycle`).
 - **Lenses**: Audit across the 6 specialized domain lenses (`systems`, `security`, `correctness`, `resilience`, `performance`, `cli`) via `review-audit`.
@@ -302,6 +319,11 @@ rtk proxy ln -sf "$PWD/ruby/bin/ruby-audit" ~/bin/ruby-audit
 rtk proxy ln -sf "$PWD/ruby/bin/ruby-static-analysis" ~/bin/ruby-static-analysis
 rtk proxy ln -sf "$PWD/ruby/bin/ruby-install-tools" ~/bin/ruby-install-tools
 
+# Java Tools
+rtk proxy ln -sf "$PWD/java/bin/java-audit" ~/bin/java-audit
+rtk proxy ln -sf "$PWD/java/bin/java-static-analysis" ~/bin/java-static-analysis
+rtk proxy ln -sf "$PWD/java/bin/java-install-tools" ~/bin/java-install-tools
+
 # Autonomous Review Workflow
 # review-cycle is installed from its own repository:
 #   (cd ~/prog/26/ruby/review_cycle && tools/install --link review-cycle)
@@ -318,6 +340,10 @@ go-static-analysis
 rust-audit
 rust-static-analysis
 
+# Java Repositories
+java-audit --strict
+java-static-analysis
+
 # Autonomous Review & Remediation Loop
 review-cycle --doctor         # Validate runtime dependencies (Ruby, git, bws, agy-run-wild, audit)
 review-cycle                  # Run a single review and remediation cycle
@@ -333,6 +359,7 @@ review-cycle -p security      # Target a specific lens profile directly
 - [x] **Go**: Cognitive sizing, Google Go idioms, two-tier static review tooling.
 - [x] **Rust**: Cognitive sizing, borrow-checker anti-patterns, `let-else` idioms, 3-tier milestone releases & static analysis tooling.
 - [x] **Ruby**: Cognitive complexity, RuboCop/Flay review, scoped script rules, verified lifecycle tooling.
+- [x] **Java**: Cognitive sizing on the JDK parser, exception/null/EDT traps, Checkstyle/PMD/SpotBugs/osv review; lifecycle templates pending.
 - [ ] **Python**: Function tiering, ruff/mypy integration, anti-decomposition discipline.
 
 ---

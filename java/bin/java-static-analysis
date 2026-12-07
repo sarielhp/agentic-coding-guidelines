@@ -1,0 +1,123 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# ==============================================================================
+# ~/prog/standards/java/bin/java-static-analysis
+#
+# Runs the Java analyzers on a project directory:
+#   --checkstyle  Checkstyle with the project's config/checkstyle/checkstyle.xml
+#                 (or config/checkstyle.xml), else the standards template
+#   --pmd         PMD 7 with config/pmd/ruleset.xml (or config/pmd.xml), else the template
+#   --osv         osv-scanner on the project's dependency lockfiles (known CVEs)
+#   --spotbugs    SpotBugs on compiled classes (build/classes/java/main or --classes)
+#   --format      google-java-format --dry-run --set-exit-if-changed
+# Default: checkstyle, pmd, osv. Explicit flags select only those checks.
+# Analyzers are found on PATH and in $JAVA_STANDARDS_HOME/bin (default
+# ~/.local/share/standards-java/bin, made by java-install-tools); this script never
+# installs anything. Missing analyzers and failed checks exit nonzero.
+# ==============================================================================
+
+require 'optparse'
+require File.join(__dir__, 'analysis_support')
+
+TEMPLATES = File.expand_path('../templates', __dir__)
+CHECK_KEYS = %i[checkstyle pmd osv spotbugs format].freeze
+DEFAULT_CHECKS = %i[checkstyle pmd osv].freeze
+CONFIGS = {
+  checkstyle: [%w[config/checkstyle/checkstyle.xml config/checkstyle.xml].freeze, 'checkstyle.xml'].freeze,
+  pmd: [%w[config/pmd/ruleset.xml config/pmd.xml].freeze, 'pmd-ruleset.xml'].freeze
+}.freeze
+LOCKFILES = %w[gradle.lockfile buildscript-gradle.lockfile pom.xml].freeze
+CLASS_DIRECTORIES = '**/build/classes/java/main'
+
+# A project configuration file when present, otherwise the standards template.
+def config_for(check, root)
+  candidates, template = CONFIGS.fetch(check)
+  found = candidates.map { |relative| File.join(root, relative) }.find { |path| File.file?(path) }
+  found || File.join(TEMPLATES, template)
+end
+
+# Directories named src (Gradle and Maven layouts) outside build output; the
+# project root when there are none.
+def source_roots(root)
+  roots = Dir.glob('**/src', base: root).reject { |relative| AnalysisSupport.ignored?(relative) }
+             .map { |relative| File.join(root, relative) }.select { |path| File.directory?(path) }
+  nested = roots.select { |path| roots.any? { |other| path.start_with?("#{other}/") } }
+  roots -= nested
+  roots.empty? ? [root] : roots.sort
+end
+
+def lockfiles(root)
+  Dir.glob('**/*', base: root).reject { |relative| AnalysisSupport.ignored?(relative) }
+     .select { |relative| LOCKFILES.include?(File.basename(relative)) }
+end
+
+def class_directories(root, explicit)
+  return explicit.map { |path| File.expand_path(path, root) } unless explicit.empty?
+
+  Dir.glob(CLASS_DIRECTORIES, base: root).map { |relative| File.join(root, relative) }
+end
+
+def checkstyle_command(root, _options)
+  ['checkstyle', '-c', config_for(:checkstyle, root), *source_roots(root)]
+end
+
+def pmd_command(root, _options)
+  directories = source_roots(root).flat_map { |path| ['-d', path] }
+  ['pmd', 'check', '--no-progress', '--no-cache', '-f', 'text', '-R', config_for(:pmd, root), *directories]
+end
+
+def osv_command(root, _options)
+  raise 'osv needs a dependency lockfile (gradle.lockfile); enable Gradle dependency locking' if lockfiles(root).empty?
+
+  ['osv-scanner', 'scan', 'source', '-r', root]
+end
+
+def spotbugs_command(root, options)
+  classes = class_directories(root, options[:classes])
+  raise 'spotbugs needs compiled classes: run tools/build first or pass --classes DIR' if classes.empty?
+
+  ['spotbugs', '-textui', '-exitcode', '-effort:max', '-medium', *classes]
+end
+
+def format_command(root, _options)
+  files = AnalysisSupport.java_files([root])
+  raise 'no Java sources found for the format check' if files.empty?
+
+  ['google-java-format', '--dry-run', '--set-exit-if-changed', *files]
+end
+
+def parse_options(args)
+  options = { selected: [], classes: [], quiet: false }
+  OptionParser.new do |opts|
+    opts.banner = 'Usage: java-static-analysis [checks] [directory]'
+    CHECK_KEYS.each { |key| opts.on("--#{key}", "Run #{key} check") { options[:selected] << key } }
+    opts.on('--classes DIR', 'Compiled classes for spotbugs (repeatable)') { |dir| options[:classes] << dir }
+    opts.on('--strict', 'Compatibility option; failures always exit nonzero') { options[:selected].uniq! }
+    opts.on('-q', '--quiet', 'Suppress headings') { options[:quiet] = true }
+    opts.on('--version', 'Show version') do
+      puts 'java-static-analysis v0.1.0'
+      exit
+    end
+    opts.on('-h', '--help', 'Show help') do
+      puts opts
+      exit
+    end
+  end.parse!(args)
+  options
+end
+
+def main
+  options = parse_options(ARGV)
+  abort 'expected at most one target directory' if ARGV.length > 1
+  root = File.realpath(ARGV.first || Dir.pwd)
+  AnalysisSupport.add_tools_to_path
+  selected = options[:selected].empty? ? DEFAULT_CHECKS : options[:selected].uniq
+  commands = selected.map { |check| send(:"#{check}_command", root, options) }
+  commands.each { |command| AnalysisSupport.run(*command) }
+  puts 'Static review passed' unless options[:quiet]
+rescue StandardError => e
+  abort e.message
+end
+
+main
