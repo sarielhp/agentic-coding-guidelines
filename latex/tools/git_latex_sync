@@ -24,12 +24,18 @@ HELP = <<~TXT.freeze
   and when you stop. It works from anywhere inside the repo.
 
   WHAT ONE RUN DOES
-    1. Commit. Stages everything (git add -A), so new files, deletions and renames
-       are included; .gitignore decides what is left out. New files that do not
-       look like paper sources (.tex .bib .sty .cls .bst .ipe .jl .rb .md .txt
-       .eps .svg .png .jpg, PDFs under figs/, .gitignore, Makefile) are listed and
-       committed only if you say yes. Files added (+, green), deleted (-, red) and
-       renamed (>) are listed. The commit is named "Auto-commit: <date time>".
+    1. Commit. Before staging, ensures .gitignore does not block figure files
+       under figs/ (including .pdf and subdirectories such as figs/pdf/) or
+       program files under julia/, updating .gitignore if needed so they can be
+       added without -f. Stages everything (git add -A), so new files,
+       deletions and renames are included; .gitignore decides what is left out.
+       New files that do not look like paper sources (.tex .bib .sty .cls .bst
+       .ipe .jl .rb .md .txt .eps .svg .png .jpg .jpeg, figures under figs/,
+       program files under julia/, .gitignore, Makefile) are listed and
+       committed only if you say yes. Verifies that all new figure files under
+       figs/ and program files under julia/ are staged. Files added (+, green),
+       deleted (-, red) and renamed (>) are listed. The commit is named
+       "Auto-commit: <date time>".
     2. Fetch and show what your coauthors pushed: their commits and a diffstat.
     3. Merge their commits into yours (a merge, not a rebase: conflicts are
        resolved once, not once per local auto-commit).
@@ -81,8 +87,23 @@ HELP = <<~TXT.freeze
     git rebase --continue or undo it with git rebase --abort).
 TXT
 
+# Directories whose new figures/programs are always kept addable and verified staged.
+MANAGED_DIR_NAMES = %w[figs julia].freeze
+JUNK_DIRS = %w[
+  junk old snapshot does_not_work tempg u tmp_overleaf
+  auto prv backup __pycache__
+].freeze
+FIG_EXT = %w[
+  .pdf .ipe .eps .svg .png .jpg .jpeg .gif .tif .tiff .webp
+  .ps .fig .tex .tikz .mp .asy
+].freeze
+PROGRAM_EXT = %w[
+  .jl .rb .py .sh .c .cc .cpp .h .hpp .rs .go .m .r .pl .lua .awk
+].freeze
+PROGRAM_NAMES = %w[Makefile Project.toml JuliaProject.toml .JuliaFormatter.toml].freeze
+PROBE_BASE = '__git_latex_sync_probe__'
 # Extensions committed without asking; anything else new is shown first (keep HELP in sync).
-SAFE_EXT = %w[.tex .bib .sty .cls .bst .ipe .jl .rb .md .txt .eps .svg .png .jpg].freeze
+SAFE_EXT = %w[.tex .bib .sty .cls .bst .ipe .jl .rb .md .txt .eps .svg .png .jpg .jpeg].freeze
 SAFE_NAMES = %w[.gitignore Makefile].freeze
 MARKER = /^(?:<{7}|>{7})(?: |$)|^={7}$/n
 LOG_FMT = '  %h  %<(14,trunc)%an %<(15)%ar %s'
@@ -121,16 +142,205 @@ def check_state
         '`git rebase --continue`, or undo it with `git rebase --abort`, then rerun.'
 end
 
+# ---- managed figs/ and julia/ gitignore hygiene ---------------------------------
+
+def path_dirs(path)
+  dir = File.dirname(path)
+  dir == '.' ? [] : dir.split('/')
+end
+
+def clean_dirs?(dirs)
+  dirs.none? { |d| d.start_with?('.') || JUNK_DIRS.include?(d) }
+end
+
+def figure_file?(path)
+  dirs = path_dirs(path)
+  base = File.basename(path)
+  dirs.include?('figs') && clean_dirs?(dirs) && !base.start_with?('.', '#') &&
+    FIG_EXT.include?(File.extname(base).downcase)
+end
+
+def shebang_script?(path)
+  File.file?(path) && File.executable?(path) && File.binread(path, 2) == '#!'
+end
+
+def julia_program_file?(path)
+  dirs = path_dirs(path)
+  return false unless dirs.include?('julia') && clean_dirs?(dirs)
+
+  base = File.basename(path)
+  return true if PROGRAM_NAMES.include?(base)
+  return false if base.start_with?('.', '#')
+
+  ext = File.extname(base).downcase
+  PROGRAM_EXT.include?(ext) || (ext.empty? && shebang_script?(path))
+end
+
+def managed_file?(path) = figure_file?(path) || julia_program_file?(path)
+
+def skip_dir?(path, base)
+  base.start_with?('.') || JUNK_DIRS.include?(base) || File.exist?(File.join(path, '.git'))
+end
+
+def managed_dirs
+  found = []
+  Find.find('.') do |path|
+    next if path == '.' || !File.directory?(path)
+
+    base = File.basename(path)
+    next Find.prune if skip_dir?(path, base)
+
+    found << path.delete_prefix('./') if MANAGED_DIR_NAMES.include?(base)
+  end
+  found.sort
+end
+
+def ignored_managed_files(dirs)
+  git!('ls-files', '--others', '--ignored', '--exclude-standard', '-z', '--', *dirs)
+    .split("\0")
+    .select { |f| managed_file?(f) }
+end
+
+def probe_paths(dirs)
+  dirs.flat_map do |dir|
+    if File.basename(dir) == 'figs'
+      probes = ["#{dir}/#{PROBE_BASE}.pdf"]
+      pdf_dir = "#{dir}/pdf"
+      probes << "#{pdf_dir}/#{PROBE_BASE}.pdf" if File.directory?(pdf_dir)
+      probes
+    else
+      ["#{dir}/#{PROBE_BASE}.jl"]
+    end
+  end
+end
+
+def ancestor_dirs(paths)
+  ancestors = {}
+  paths.each do |path|
+    parts = path_dirs(path)
+    parts.length.times { |i| ancestors["#{parts[0..i].join('/')}/"] = true }
+  end
+  ancestors.keys.sort_by { |d| [d.count('/'), d] }
+end
+
+def blocked_paths(paths)
+  return {} if paths.empty?
+
+  out, err, status = Open3.capture3('git', 'check-ignore', '-v', '-z', '--stdin', '--no-index',
+                                    stdin_data: "#{paths.join("\0")}\0")
+  abort "git check-ignore failed:\n#{err}" unless [0, 1].include?(status.exitstatus)
+
+  blocked = {}
+  out.split("\0").each_slice(4) do |source, _line, pat, path|
+    blocked[path] = source unless pat.nil? || pat.start_with?('!')
+  end
+  blocked
+end
+
+def shallowest_blocked(blocked_dirs)
+  blocked_dirs.reject do |dir, _|
+    blocked_dirs.each_key.any? { |other| other != dir && dir.start_with?(other) }
+  end
+end
+
+def repo_gitignore?(source)
+  File.basename(source) == '.gitignore' && !source.start_with?('/', '..') &&
+    !source.start_with?('.git/')
+end
+
+def target_gitignore(source) = repo_gitignore?(source) ? source : '.gitignore'
+
+def relative_to_gitignore(path, gi_path)
+  base = File.dirname(gi_path)
+  base == '.' ? path : path.delete_prefix("#{base}/")
+end
+
+def dir_unblock_pattern(dir_path, gi_path)
+  rel = relative_to_gitignore(dir_path.delete_suffix('/'), gi_path)
+  "!/#{rel}/"
+end
+
+def file_unblock_pattern(file_path, gi_path)
+  kind = figure_file?(file_path) ? 'figs' : 'julia'
+  rel = relative_to_gitignore(file_path, gi_path)
+  base = File.basename(rel)
+  ext = File.extname(base)
+  suffix = ext.empty? || PROGRAM_NAMES.include?(base) ? base : "*#{ext}"
+  path_dirs(rel).include?(kind) ? "!**/#{kind}/**/#{suffix}" : "!**/#{suffix}"
+end
+
+def append_gitignore_patterns(gi_path, patterns)
+  old = File.exist?(gi_path) ? File.read(gi_path).lines.map(&:chomp) : []
+  unique = patterns.uniq
+  kept = old.reject { |line| unique.include?(line.strip) }
+  updated = kept + unique
+  return [] if updated == old
+
+  File.write(gi_path, "#{updated.join("\n")}\n")
+  unique
+end
+
+def apply_unblock_edits(blocked, &pattern_for)
+  grouped = Hash.new { |h, k| h[k] = [] }
+  blocked.each do |path, source|
+    gi_path = target_gitignore(source)
+    grouped[gi_path] << pattern_for.call(path, gi_path)
+  end
+  changed = {}
+  grouped.each do |gi_path, patterns|
+    added = append_gitignore_patterns(gi_path, patterns)
+    changed[gi_path] = added if added.any?
+  end
+  changed
+end
+
+def unblock_step(candidates)
+  blocked_dirs = shallowest_blocked(blocked_paths(ancestor_dirs(candidates)))
+  return apply_unblock_edits(blocked_dirs) { |dir, gi| dir_unblock_pattern(dir, gi) } if blocked_dirs.any?
+
+  blocked_files = blocked_paths(candidates)
+  return {} if blocked_files.empty?
+
+  apply_unblock_edits(blocked_files) { |file, gi| file_unblock_pattern(file, gi) }
+end
+
+def ensure_gitignore_allows_managed(dirs)
+  return if dirs.empty?
+
+  candidates = (ignored_managed_files(dirs) + probe_paths(dirs)).uniq
+  return if candidates.empty?
+
+  edits = Hash.new { |h, k| h[k] = [] }
+  (ancestor_dirs(candidates).size + 4).times do
+    changed = unblock_step(candidates)
+    break if changed.empty?
+
+    changed.each { |gi_path, pats| edits[gi_path].concat(pats) }
+  end
+  edits.each { |gi_path, pats| puts "Updated #{gi_path} to allow figures/Julia files: #{pats.uniq.join(' ')}" }
+end
+
+def verify_managed_files_staged(dirs)
+  return if dirs.empty?
+
+  missing = git!('ls-files', '--others', '-z', '--', *dirs).split("\0").select { |f| managed_file?(f) }
+  return if missing.empty?
+
+  abort "Expected figure/Julia files were not added to git:\n#{missing.map { |f| "  #{f}" }.join("\n")}"
+end
+
 # ---- committing -----------------------------------------------------------------
 
 def unusual_new_files
   git!('ls-files', '--others', '--exclude-standard', '-z').split("\0").reject do |f|
     SAFE_EXT.include?(File.extname(f).downcase) || SAFE_NAMES.include?(File.basename(f)) ||
-      (f.end_with?('.pdf') && f.split('/').include?('figs'))
+      managed_file?(f)
   end
 end
 
 def commit_local
+  dirs = managed_dirs
+  ensure_gitignore_allows_managed(dirs)
   odd = unusual_new_files
   git!('add', '-A')
   if odd.any?
@@ -139,6 +349,7 @@ def commit_local
     git!('reset', '-q', '--', *odd) unless keep
     puts '  (left uncommitted; add a .gitignore pattern to silence this)' unless keep
   end
+  verify_managed_files_staged(dirs)
   _, clean = git('diff', '--cached', '--quiet')
   report_file_changes unless clean
   git!('commit', '-q', '-m', "Auto-commit: #{Time.now.strftime('%F %T')}") unless clean

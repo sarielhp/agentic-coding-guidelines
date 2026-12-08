@@ -203,4 +203,121 @@ class LatexGitToolsTest < Minitest::Test
       assert_match(/MY two/, File.read(File.join(me, 'paper.tex')))
     end
   end
+
+  def write_files(root, files)
+    files.each do |rel, content|
+      path = File.join(root, rel)
+      FileUtils.mkdir_p(File.dirname(path))
+      File.write(path, content)
+    end
+  end
+
+  def ignored?(dir, path)
+    _o, _e, status = Open3.capture3(GIT_ENV, 'git', 'check-ignore', '-q', '--no-index', path, chdir: dir)
+    status.success?
+  end
+
+  def test_sync_unblocks_figs_pdf_and_subdir_and_keeps_root_pdf_ignored
+    with_remote do |me, coauthor|
+      write_files(me, '.gitignore' => "*.pdf\npdf/\n**/old/\n", 'paper.pdf' => "build\n",
+                      'pdf/draft.pdf' => "draft\n", 'figs/fig1.pdf' => "f1\n", 'figs/fig1.ipe' => "ipe\n",
+                      'figs/pdf/fig2.pdf' => "f2\n", 'figs/old/junk.pdf' => "old\n")
+      out, err, status = run_tool('git_latex_sync', '--no-compile', dir: me)
+      assert status.success?, err
+      assert_match(/Updated \.gitignore/, out)
+      assert_match(/Pushed/, out)
+
+      git(coauthor, 'pull', '-q', '--no-rebase')
+      %w[figs/fig1.pdf figs/fig1.ipe figs/pdf/fig2.pdf].each do |f|
+        assert File.exist?(File.join(coauthor, f)), "#{f} must be pushed"
+        refute ignored?(me, f), "#{f} must not be ignored"
+      end
+      %w[paper.pdf pdf/draft.pdf figs/old/junk.pdf].each do |f|
+        refute File.exist?(File.join(coauthor, f)), "#{f} must stay ignored"
+        assert ignored?(me, f), "#{f} must remain ignored"
+      end
+
+      out2, err2, status2 = run_tool('git_latex_sync', '--no-compile', dir: me)
+      assert status2.success?, err2
+      assert_match(/Up to date/, out2)
+    end
+  end
+
+  def test_sync_fixes_wrong_order_and_blocked_figs_dir
+    with_remote do |me, coauthor|
+      write_files(me, '.gitignore' => "!**/figs/**/*.pdf\n*.pdf\n*.log\nfigs/\n",
+                      'figs/diagram.pdf' => "diag\n", 'figs/build.log' => "log\n")
+      _out, err, status = run_tool('git_latex_sync', '--no-compile', dir: me)
+      assert status.success?, err
+
+      lines = File.read(File.join(me, '.gitignore')).lines.map(&:chomp)
+      assert_equal 1, lines.count('!**/figs/**/*.pdf')
+      assert_operator lines.rindex('!**/figs/**/*.pdf'), :>, lines.rindex('*.pdf')
+
+      git(coauthor, 'pull', '-q', '--no-rebase')
+      assert File.exist?(File.join(coauthor, 'figs/diagram.pdf'))
+      refute File.exist?(File.join(coauthor, 'figs/build.log'))
+    end
+  end
+
+  def test_sync_unblocks_and_adds_julia_program_files
+    with_remote do |me, coauthor|
+      write_files(me, '.gitignore' => "julia/\n*.jl\n*.toml\n**/old/\n",
+                      'julia/draw.jl' => "println(1)\n", 'julia/1/helper.jl' => "x = 1\n",
+                      'julia/Project.toml' => "name = \"Figs\"\n", 'julia/run.sh' => "#!/bin/sh\n",
+                      'julia/old/scratch.jl' => "old\n", 'scratch.jl' => "top\n")
+      out, err, status = run_tool('git_latex_sync', '--no-compile', dir: me)
+      assert status.success?, err
+      assert_match(/Updated \.gitignore/, out)
+      assert_match(/Pushed/, out)
+
+      git(coauthor, 'pull', '-q', '--no-rebase')
+      %w[julia/draw.jl julia/1/helper.jl julia/Project.toml julia/run.sh].each do |f|
+        assert File.exist?(File.join(coauthor, f)), "#{f} must be pushed"
+        refute ignored?(me, f), "#{f} must not be ignored"
+      end
+      %w[julia/old/scratch.jl scratch.jl].each do |f|
+        refute File.exist?(File.join(coauthor, f)), "#{f} must stay ignored"
+        assert ignored?(me, f), "#{f} must remain ignored"
+      end
+
+      out2, err2, status2 = run_tool('git_latex_sync', '--no-compile', dir: me)
+      assert status2.success?, err2
+      assert_match(/Up to date/, out2)
+    end
+  end
+
+  def test_sync_unblocks_nested_gitignore_and_info_exclude
+    with_remote do |me, coauthor|
+      write_files(me, 'figs/.gitignore' => "*.pdf\n", 'figs/a.pdf' => "a\n", 'figs/b.png' => "b\n")
+      File.write(File.join(me, '.git/info/exclude'), "*.png\n")
+      _out, err, status = run_tool('git_latex_sync', '--no-compile', dir: me)
+      assert status.success?, err
+
+      git(coauthor, 'pull', '-q', '--no-rebase')
+      assert File.exist?(File.join(coauthor, 'figs/a.pdf'))
+      assert File.exist?(File.join(coauthor, 'figs/b.png'))
+      assert_includes File.read(File.join(me, 'figs/.gitignore')), '!**/*.pdf'
+      assert_includes File.read(File.join(me, '.gitignore')), '!**/figs/**/*.png'
+    end
+  end
+
+  def test_sync_proactively_fixes_gitignore_for_existing_figs_dir
+    with_remote do |me, _|
+      write_files(me, '.gitignore' => "*.pdf\n", 'figs/existing.pdf' => "ok\n")
+      git(me, 'add', '.gitignore')
+      git(me, 'add', '-f', 'figs/existing.pdf')
+      git(me, 'commit', '-qm', 'add existing')
+      git(me, 'push', '-q', 'origin', 'master')
+
+      out, err, status = run_tool('git_latex_sync', '--no-compile', dir: me)
+      assert status.success?, err
+      assert_match(/Updated \.gitignore/, out)
+      refute ignored?(me, 'figs/future.pdf')
+
+      out2, err2, status2 = run_tool('git_latex_sync', '--no-compile', dir: me)
+      assert status2.success?, err2
+      assert_match(/Up to date/, out2)
+    end
+  end
 end
