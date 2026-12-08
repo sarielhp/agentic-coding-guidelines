@@ -320,4 +320,64 @@ class LatexGitToolsTest < Minitest::Test
       assert_match(/Up to date/, out2)
     end
   end
+
+  def test_sync_unblocks_wildcard_figs_and_julia_patterns
+    with_remote do |me, coauthor|
+      write_files(me, '.gitignore' => "figs/*\njulia/**\n",
+                      'figs/a.pdf' => "a\n", 'figs/pdf/b.pdf' => "b\n",
+                      'julia/draw.jl' => "println(1)\n", 'julia/sub/helper.jl' => "x = 1\n")
+      out, err, status = run_tool('git_latex_sync', '--no-compile', dir: me)
+      assert status.success?, err
+      assert_match(/Pushed/, out)
+
+      git(coauthor, 'pull', '-q', '--no-rebase')
+      %w[figs/a.pdf figs/pdf/b.pdf julia/draw.jl julia/sub/helper.jl].each do |f|
+        assert File.exist?(File.join(coauthor, f)), "#{f} must be pushed"
+        refute ignored?(me, f), "#{f} must not be ignored"
+      end
+    end
+  end
+
+  def test_sync_works_with_non_origin_remote
+    with_remote do |me, coauthor|
+      git(me, 'remote', 'rename', 'origin', 'overleaf')
+      assert_equal 'overleaf', git(me, 'config', 'branch.master.remote').chomp
+      edit_and_push(coauthor, 'one', 'ONE')
+      File.write(File.join(me, 'intro.tex'), "local\n")
+
+      out, err, status = run_tool('git_latex_sync', '--no-compile', dir: me)
+      assert status.success?, err
+      assert_match(/Coming from/, out)
+      assert_match(/Pushed to/, out)
+
+      git(coauthor, 'pull', '-q', '--no-rebase')
+      assert_match(/ONE/, File.read(File.join(coauthor, 'paper.tex')))
+      assert File.exist?(File.join(coauthor, 'intro.tex'))
+    end
+  end
+
+  def test_sync_handles_non_utf8_tex_and_gitignore
+    with_remote do |me, coauthor|
+      bin = File.join(File.dirname(me), 'bin')
+      FileUtils.mkdir_p(bin)
+      builder = File.join(bin, 'l')
+      File.write(builder, "#!/bin/sh\nexit 0\n")
+      File.chmod(0o755, builder)
+
+      File.binwrite(File.join(me, '.gitignore'), "# caf\xE9\n*.pdf\n".b)
+      File.binwrite(File.join(me, 'paper.tex'), "\\documentclass{article}\n% caf\xE9\n".b)
+      write_files(me, 'paper.pdf' => "pdf\n", 'figs/a.pdf' => "fig\n")
+      git(me, 'add', 'paper.tex')
+      git(me, 'commit', '-qm', 'latin1 tex')
+
+      env = GIT_ENV.merge('PATH' => "#{bin}:#{ENV.fetch('PATH', '')}")
+      out, err, status = Open3.capture3(env, RbConfig.ruby, File.join(TOOLS, 'git_latex_sync'),
+                                        '--compile', chdir: me, stdin_data: '')
+      assert status.success?, err
+      assert_match(/compiling paper\.tex with l \.\.\. ok/, out)
+
+      git(coauthor, 'pull', '-q', '--no-rebase')
+      assert File.exist?(File.join(coauthor, 'figs/a.pdf'))
+    end
+  end
 end

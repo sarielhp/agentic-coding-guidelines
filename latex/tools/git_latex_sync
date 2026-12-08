@@ -218,7 +218,7 @@ def ancestor_dirs(paths)
   ancestors = {}
   paths.each do |path|
     parts = path_dirs(path)
-    parts.length.times { |i| ancestors["#{parts[0..i].join('/')}/"] = true }
+    parts.length.times { |i| ancestors[parts[0..i].join('/')] = true }
   end
   ancestors.keys.sort_by { |d| [d.count('/'), d] }
 end
@@ -239,7 +239,7 @@ end
 
 def shallowest_blocked(blocked_dirs)
   blocked_dirs.reject do |dir, _|
-    blocked_dirs.each_key.any? { |other| other != dir && dir.start_with?(other) }
+    blocked_dirs.each_key.any? { |other| other != dir && dir.start_with?("#{other}/") }
   end
 end
 
@@ -256,7 +256,7 @@ def relative_to_gitignore(path, gi_path)
 end
 
 def dir_unblock_pattern(dir_path, gi_path)
-  rel = relative_to_gitignore(dir_path.delete_suffix('/'), gi_path)
+  rel = relative_to_gitignore(dir_path, gi_path)
   "!/#{rel}/"
 end
 
@@ -270,14 +270,14 @@ def file_unblock_pattern(file_path, gi_path)
 end
 
 def append_gitignore_patterns(gi_path, patterns)
-  old = File.exist?(gi_path) ? File.read(gi_path).lines.map(&:chomp) : []
-  unique = patterns.uniq
+  old = File.exist?(gi_path) ? File.binread(gi_path).lines.map(&:chomp) : []
+  unique = patterns.uniq.map(&:b)
   kept = old.reject { |line| unique.include?(line.strip) }
   updated = kept + unique
   return [] if updated == old
 
-  File.write(gi_path, "#{updated.join("\n")}\n")
-  unique
+  File.binwrite(gi_path, "#{updated.map(&:b).join("\n")}\n")
+  patterns.uniq
 end
 
 def apply_unblock_edits(blocked, &pattern_for)
@@ -296,7 +296,10 @@ end
 
 def unblock_step(candidates)
   blocked_dirs = shallowest_blocked(blocked_paths(ancestor_dirs(candidates)))
-  return apply_unblock_edits(blocked_dirs) { |dir, gi| dir_unblock_pattern(dir, gi) } if blocked_dirs.any?
+  if blocked_dirs.any?
+    edits = apply_unblock_edits(blocked_dirs) { |dir, gi| dir_unblock_pattern(dir, gi) }
+    return edits if edits.any?
+  end
 
   blocked_files = blocked_paths(candidates)
   return {} if blocked_files.empty?
@@ -374,7 +377,7 @@ end
 
 # Fetches and merges Overleaf's changes. True when both sides had new commits.
 def merge_remote?
-  git!('fetch', '-q', 'origin')
+  git!('fetch', '-q', upstream_remote)
   incoming = git!('log', "--format=#{LOG_FMT}", 'HEAD..@{u}')
   return false if incoming.empty?
 
@@ -523,7 +526,7 @@ def active_docs
   git!('ls-files', '-z', ':(glob)*.tex').split("\0").select do |tex|
     pdf = tex.sub(/\.tex\z/, '.pdf')
     File.exist?(pdf) && Time.now - File.mtime(pdf) < ACTIVE_DAYS * 86_400 &&
-      File.read(tex).include?('\documentclass')
+      File.binread(tex).include?('\documentclass')
   end
 end
 
