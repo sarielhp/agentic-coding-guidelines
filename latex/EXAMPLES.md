@@ -5,12 +5,12 @@ not prescribe a single voice or force headings onto short algorithms.
 
 ## A short algorithm with all four parts and no explicit headings
 
-Given a nonempty sorted array `A[0..n-1]` and a key `x`, return the smallest
-index `i` for which `A[i] >= x`, or `n` if there is no such index. Array access
+Given a nonempty sorted array `B[0..n-1]` and a key `x`, return the smallest
+index `i` for which `B[i] >= x`, or `n` if there is no such index. Array access
 and key comparisons take constant time.
 
 Set `lo = 0` and `hi = n`. While `lo < hi`, let
-`mid = floor((lo + hi)/2)`. If `A[mid] < x`, set `lo = mid + 1`; otherwise
+`mid = floor((lo + hi)/2)`. If `B[mid] < x`, set `lo = mid + 1`; otherwise
 set `hi = mid`. Return `lo`.
 
 At every iteration all indices below `lo` contain keys less than `x`, and

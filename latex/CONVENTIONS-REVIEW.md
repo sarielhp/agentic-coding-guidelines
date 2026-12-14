@@ -16,12 +16,22 @@ to change a working manuscript gratuitously.
 | Exact algorithm input and output | Requirement for clarity; explicit restatement is a default | The reader must know the contract. A short procedure can inherit an unambiguous immediate context. |
 | Repeat previously stated input/output | Default when it helps local reading | Repetition should prevent searching backward, not repeat obvious information mechanically. |
 | Self-contained algorithm description | Requirement at the chosen abstraction level | Named subroutines and standard primitives can be referenced; their relevant contracts must be available. |
-| Separate algorithm from analysis | Strong default | Do not bury operations in a proof. Brief explanatory comments or an invariant can remain beside a step when useful. |
+| Separate algorithm from analysis | Strong default | Make the procedure readable on its own. Distinguish assumptions for execution, correctness, and cost. |
+| Choice of main result | Default | Lead with the strongest result that clarifies the idea. A technical refinement can go in a remark. |
+| Self-contained theorem statements | Requirement | Every theorem must make sense in isolation. Precise references to previously defined algorithms are fine. |
+| Statement and proof placement | Requirement | Put the buildup before the statement. The proof follows immediately, without intervening prose or floats. |
+| Proof endings | Requirement | Check every QED symbol in the PDF, especially when a proof ends in a display. |
 | Correctness before running time | Default | Reverse the order if that makes dependencies clearer; combine simple analyses. |
 | Four explicit headings for every algorithm | Optional; normally omit | Use headings only for a long, complicated description. |
 | A few introductory sentences in each section | Default for substantive sections | A very short subsection may already explain its purpose in its first sentence. Avoid empty previews. |
+| Subsection titles and prose | Default | Prefer short, informative titles and direct statements. Avoid rhetorical questions. |
+| Economy of notation | Default | Introduce a symbol when it makes the argument easier to follow. |
 | Compact algorithm overview in Section 1 | Early overview is a default; exact placement is a project choice | The triangulation paper specifically requires Section 1. Other papers may need brief setup first. |
 | Key concepts in definition environments | Default for central, reused concepts | Define local notation inline. Do not create a separate environment for every variable. |
+| Sectioning commands inside proofs | Prohibited | Use ordinary paragraph breaks. Move material requiring headings before the theorem. |
+| Present-tense exposition | Requirement | Use the present tense even when referring to later sections or proof steps. |
+| Semicolons in prose | Avoid | A period usually gives the reader two shorter, clearer sentences. |
+| Direct definitions | Preferred | The color of `\emphi` or `\emphw` already identifies the term. Omit redundant “we call” phrasing. |
 | A running example and figures | Recommended when they reduce abstraction | They are not mandatory for a short or already transparent argument. |
 | Explain familiar constructions briefly | Default | Expand only the nonstandard detail needed for correctness or cost. |
 | Shared prefix, typed references, BibLaTeX/Biber, separate figure files | Requirement under this standard | Follow the standard prefix (`templates/prefix.tex`); these mechanics are not optional writing preferences. Preserve explicit project instructions and mathematical content. |
@@ -29,12 +39,13 @@ to change a working manuscript gratuitously.
 | `\emphi{...}` when defining reused key concepts | Requirement of special importance | The author needs more visible definition typography than ordinary `\emph{...}`. Use it for defining occurrences, including inline definitions. |
 | Label placement, reference helpers, and math-delimiter layout | Requirement | Apply the low-level conventions consistently and run `tools/latex_check_conventions`. |
 | Figure production and integration | Apply `draw-figures` when creating or revising mathematical figures | Follow its artifact, reproducibility, label, caption-budget, and inspection requirements. The decision to add a figure remains contextual. |
+| Figure label size | Default | Match the surrounding body text approximately after scaling. |
 | `\usepackage[in]{fullpage}` | Project choice | Required in the current triangulation drafts; do not override a venue's mandated layout. |
 | `latexmk -norc`, build wrapper, and auxiliary location | Project choice | Follow the paper's recorded build command. This repository's temporary-file rules still apply. |
 | General position | Mathematical scope, not a universal writing convention | State exactly what is assumed; do not introduce assumptions solely to make prose shorter. |
 
-Precision and faithful claims remain requirements. Ordering, repetition,
-headings, and introductory prose remain defaults. Low-level LaTeX requirements
-are independent of those defaults: choosing an inline definition rather than a
-definition environment does not remove the requirement to use `\emphi` for its
-reused key term. Build command and page layout remain project-specific.
+Precision and faithful claims remain requirements. Apart from the rules for
+proofs, guidance on ordering, repetition, headings, and introductory prose
+remains flexible. Low-level LaTeX requirements apply independently. For
+example, a reused key term requires `\emphi` even in an inline definition.
+Build commands and page layouts remain project-specific.

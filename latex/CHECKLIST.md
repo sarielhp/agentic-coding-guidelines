@@ -7,13 +7,34 @@ Report unavailable tools or blocked checks as incomplete, not as passes.
 
 - [ ] **Algorithm exposition:** affected procedures have clear inputs, outputs,
   steps, correctness arguments, and resource bounds at the intended level of
-  detail. Referenced structures are available when used.
+  detail. Referenced structures are available when used. The procedure can
+  be followed independently of its analysis. The assumptions needed for
+  execution, correctness, and resource bounds are clear.
+- [ ] **Choice of results:** the main statement brings out the strongest
+  illuminating result. Consider a remark for a more technical refinement.
+- [ ] **Theorem statements:** read every theorem in isolation and check its
+  inputs, assumptions, notation, parameter ranges, and guarantee.
+- [ ] **Organization and prose:** subsection titles are short and informative.
+  Replace empty openings and rhetorical questions with the point they introduce.
 - [ ] **Required source formatting:** the normalization (`tools/latex_fix_layout`)
   and `tex-fmt` workflow ran using `tools/latex_indent` (copied directly from standards;
   copying `tex-fmt.toml` is explicitly forbidden) with its prescribed exclusions. The
   diff was inspected for unintended mathematical or typographic changes.
 - [ ] **References and conventions:** the convention checker (`tools/latex_check_conventions`)
   ran; citations, typed references, label targets, and relevant diagnostics were checked.
+- [ ] **Proof structure:** each proof immediately follows its statement in
+  the source and PDF. No proof contains a sectioning command, including
+  `\paragraph`, `\subparagraph`, or any starred form. Every proof has a
+  visible QED symbol in the PDF, including proofs ending in a display.
+- [ ] **Present tense:** the exposition uses the present tense throughout,
+  including previews and proof steps. Check for “we will” and “we’ll.”
+- [ ] **Sentence length:** review semicolons in prose and use a period
+  where two shorter sentences read more clearly.
+- [ ] **Direct definitions:** where `\emphi` or `\emphw` highlights a term,
+  remove redundant “we call” and “is called” wording.
+- [ ] **Mathematical notation:** remove symbols and indices that do not
+  simplify the argument. The paper avoids `A` and `a`, including indexed
+  forms. The only exception is `\mathcal{A}` to denote an arrangement.
 - [ ] **Definition visibility:** defining occurrences of reused key concepts
   were read for meaning and checked for the `sariel.sty` version of `\emphi`,
   including its color, bold italics, and index hook. Compiled font/color data
@@ -29,9 +50,9 @@ Report unavailable tools or blocked checks as incomplete, not as passes.
   pass was not required merely because prose or pagination changed.
 - [ ] **Figures, when changed:** generators ran; matching nonempty PDF/Ipe files
   and editable sources are present; every new or modified figure page was
-  inspected. Integrated labels, references, final size, and the combined
-  caption/prose budget were checked. Any necessary budget exception has the
-  required source comment.
+  inspected. After scaling, label size approximately matches the body text.
+  References and the combined caption/prose budget were checked. Any necessary
+  budget exception has the required source comment.
 - [ ] **Conflicts:** any real venue or project conflict has a narrow documented
   resolution. Unaffected requirements remain in force.
 - [ ] **Completion report:** distinguish document production, mathematical review,

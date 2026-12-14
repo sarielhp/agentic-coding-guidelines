@@ -40,9 +40,15 @@ mandatory headings. Use headings only for long, complicated descriptions.
    preprocessing, recursive calls, and storage. Distinguish worst-case,
    amortized, and expected bounds when applicable.
 
-Correctness and running time may appear in the opposite order, or be combined
-for a simple procedure. Brief comments explaining a step can accompany the
-description; the reader should not have to extract executable steps from a proof.
+Keep the algorithm separate from its analysis. A reader should be able to
+implement the procedure without extracting steps from a proof. Brief comments
+can explain a step. Correctness and running time may appear in either order
+or together for a simple procedure.
+
+Distinguish the assumptions needed to run the algorithm, prove correctness,
+and bound its cost. For example, a search may use only distance comparisons
+and work in every metric space. If low dimension enters only in a packing
+argument that bounds the running time, say so explicitly.
 
 Use structured prose, lists, or pseudocode according to the procedure. Familiar
 operations such as sorting, tree traversal, and balanced recursive partitioning
@@ -59,13 +65,19 @@ construction depends on the operation currently being explained.
 
 - Give the problem, main result, and algorithm's broad structure early. For a
   long construction, provide a compact overview with references to its stages.
-- Open substantive sections with their purpose and role. Make the explanation
-  informative, such as naming the obstacle being resolved or the structure being
-  constructed. Do not add a ceremonial preview to every short subsection.
+- Open substantive sections with the result, the obstacle, or the key idea.
+  An opening such as “In this section we describe our algorithm” adds nothing
+  to the heading. A short subsection can start directly with the argument.
+- Prefer short, informative subsection titles. Name the construction, result,
+  or proof step that a reader might want to find again.
+- Lead with the strongest result that makes the main idea clear. If a sharper
+  bound adds bookkeeping without a new insight, consider giving the refinement
+  in a remark. Include enough justification to support the sharper claim.
 - State the final argument directly. Keep superseded variants and research
   chronology in development notes unless needed to explain a current choice.
 - Put the geometric or combinatorial mechanism before lengthy bookkeeping
-  when possible. Keep dependencies explicit if proofs are deferred.
+  when possible. To preview a later theorem, summarize its conclusion and
+  refer to the formal statement and proof.
 - Use an example when it exposes a difficult distinction. Reuse it when helpful,
   and ensure it exercises the feature being explained. Its role is explanatory;
   it does not replace a general argument.
@@ -82,8 +94,8 @@ construction depends on the operation currently being explained.
   `/home/sariel/papers/styles/sariel.sty`, reproduced below. Load that style or
   copy the three definitions into `prefix.tex` with `xcolor`; do not substitute
   the separate `\emphw` macro. Preserve the `\index` hook; producing a printed
-  index is a separate manuscript choice. Keep ordinary emphasis
-  and proof headings as `\emph`; do not mark every later use of a defined term.
+  index is a separate manuscript choice. Use `\emph` for ordinary emphasis.
+  Do not mark every later use of a defined term.
 
   ```tex
   \usepackage{xcolor}
@@ -94,12 +106,29 @@ construction depends on the operation currently being explained.
 
   These are the literal color and macro definitions in `sariel.sty`. When
   synchronizing them, consult that file rather than choosing a substitute color.
-- Use consistent names for distinct objects. Explain when multiple records or
-  occurrences can represent the same geometric point. Avoid unnecessary indices
-  and new terminology that do not support a later argument.
-- Make principal theorem statements understandable without reconstructing
-  unstated hypotheses from distant paragraphs. Previously defined terminology
-  can be referenced rather than expanded at every use.
+- Prefer direct definitions. When `\emphi` or `\emphw` highlights a term,
+  the color already identifies what is being defined. Omit introductory
+  wording such as “we call” or “is called” when it adds no information.
+  For example, write “A vertex is `\emphi{isolated}` if it has degree zero.”
+- Introduce notation only when it makes the argument easier to follow.
+  For a quantity used once or twice, prefer words if they are equally concise.
+  Avoid unnecessary indices. Use consistent names for distinct objects and
+  explain when multiple records can represent the same geometric point.
+- Avoid both uppercase `A` and lowercase `a` as mathematical notation, including
+  indexed forms such as `A_i` and `a_i`. The only exception is `\mathcal{A}`
+  to denote an arrangement.
+- **Every theorem must be self-contained.** Read the statement in isolation.
+  It must identify the input, assumptions, parameters and their ranges,
+  and the precise guarantee. Define the symbols needed to interpret it.
+  You may refer to established terminology and previously defined algorithms
+  by name or by a precise cross-reference.
+- **Place each theorem immediately before its proof.** Put motivation,
+  constructions, and supporting lemmas before the statement. Apply the same
+  rule to other statements proved in the paper. No prose, figure, or table
+  should intervene.
+- Never use a sectioning command inside a proof. This includes `\part`,
+  `\chapter`, `\section`, `\subsection`, `\subsubsection`, `\paragraph`,
+  `\subparagraph`, and their starred forms. Use ordinary paragraph breaks.
 - Explain the decisive step in a difficult proof. Do not replace it by a claim
   that the conclusion is clear. Give long proofs a short route through their
   main steps; let short proofs remain short.
@@ -110,15 +139,31 @@ construction depends on the operation currently being explained.
 
 ## 5. Prose and illustrations
 
+Write the paper in the present tense, including previews of later sections
+and steps of a proof. Avoid future-tense promises such as “we will show.”
+Write “We show” or “Section 4 proves the bound.”
+
+Avoid rhetorical questions. State the point directly. For example,
+“Enlarging the queue alone is insufficient” tells the reader what the
+example establishes.
+
+Avoid semicolons in prose. A semicolon usually signals a good place to
+end the sentence. Prefer a period and two shorter, clearer sentences.
+
+> “Do not use semicolons. … All they do is show you’ve been to college.”
+>
+> — Kurt Vonnegut, [*A Man Without a Country*, chapter 3](https://languagelog.ldc.upenn.edu/myl/VonnegutLessonInCreativeWriting.pdf#page=1)
+
 Use concrete verbs, clear antecedents, and consistent terminology. Read important
 passages for flow. Avoid unexplained jargon, long noun clusters, and references
 such as "the above argument" when several arguments could be meant. Do not
 enforce a sentence-length quota or automatically replace grammatical phrases.
 
-Choose a figure to answer a specific question: what is adjacent, what changes,
-which side is selected, or why a case differs. Labels and orientations should
-match the text. Captions should say what the reader should notice. Keep labels
-readable at the actual printed size; inspect the figure as specified in Section 8.
+Use each figure to convey a specific point, such as why two cases differ.
+Labels and orientations should match the text. Captions should say what the
+reader should notice. After scaling, figure labels should be approximately
+the same size as the surrounding body text. Check the figure in the compiled
+paper as specified in Section 8.
 Retain editable sources, and do not rely on color alone to distinguish essential
 objects.
 
@@ -225,6 +270,10 @@ reports are candidates for inspection, not reliable verdicts on layout.
 
 Select visual checks according to the change and the diagnostic results:
 
+- Check that no float separates a statement from its proof in the PDF.
+  Verify that every proof ends with a visible QED symbol, including proofs
+  ending in displayed equations. If the symbol falls on a line by itself,
+  use `\qedhere` where the proof environment supports it.
 - Inspect each new or modified figure, including its labels and caption at the
   final inclusion size. The figure-specific requirements in Section 7 remain.
 - Inspect regions implicated by unresolved diagnostics or ambiguous extraction,
