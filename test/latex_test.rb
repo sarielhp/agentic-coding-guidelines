@@ -69,4 +69,36 @@ class LatexToolsTest < Minitest::Test
       assert_includes out, 'use \\[...\\] instead of $$...$$'
     end
   end
+
+  def test_float_label_placement_after_caption
+    Dir.mktmpdir('float-check-') do |dir|
+      good_tex = File.join(dir, 'good.tex')
+      File.write(good_tex, <<~TEX)
+        \\begin{figure}[!htb]
+            \\centering
+            \\includegraphics{figs/demo.pdf}
+            \\caption{A multiline caption with \\lemref{one}
+                ending on the next line.}
+            \\figlab{demo}
+        \\end{figure}
+      TEX
+      out, err, status = run_tool('latex_check_conventions', good_tex)
+      assert status.success?, "#{out}#{err}"
+      assert_includes out, 'No convention violations found.'
+
+      bad_tex = File.join(dir, 'bad.tex')
+      File.write(bad_tex, <<~TEX)
+        \\begin{figure}[!htb]
+            \\figlab{demo}%
+            %
+            \\centering
+            \\includegraphics{figs/demo.pdf}
+            \\caption{Caption after label.}
+        \\end{figure}
+      TEX
+      out, _err, status = run_tool('latex_check_conventions', bad_tex)
+      refute status.success?
+      assert_includes out, 'float label must immediately follow \\caption'
+    end
+  end
 end

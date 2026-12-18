@@ -15,7 +15,8 @@ Report unavailable tools or blocked checks as incomplete, not as passes.
 - [ ] **Theorem statements:** read every theorem in isolation and check its
   inputs, assumptions, notation, parameter ranges, and guarantee.
 - [ ] **Organization and prose:** subsection titles are short and informative.
-  Replace empty openings and rhetorical questions with the point they introduce.
+  Replace empty openings, rhetorical questions, and filler such as “we have
+  that” with direct statements.
 - [ ] **Required source formatting:** the normalization (`tools/latex_fix_layout`)
   and `tex-fmt` workflow ran using `tools/latex_indent` (copied directly from standards;
   copying `tex-fmt.toml` is explicitly forbidden) with its prescribed exclusions. The
@@ -31,7 +32,7 @@ Report unavailable tools or blocked checks as incomplete, not as passes.
 - [ ] **Sentence length:** review semicolons in prose and use a period
   where two shorter sentences read more clearly.
 - [ ] **Direct definitions:** where `\emphi` or `\emphw` highlights a term,
-  remove redundant “we call” and “is called” wording.
+  remove redundant “we say (that),” “we call,” and “is called” wording.
 - [ ] **Mathematical notation:** remove symbols and indices that do not
   simplify the argument. The paper avoids `A` and `a`, including indexed
   forms. The only exception is `\mathcal{A}` to denote an arrangement.

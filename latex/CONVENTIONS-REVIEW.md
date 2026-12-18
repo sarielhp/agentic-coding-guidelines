@@ -24,14 +24,14 @@ to change a working manuscript gratuitously.
 | Correctness before running time | Default | Reverse the order if that makes dependencies clearer; combine simple analyses. |
 | Four explicit headings for every algorithm | Optional; normally omit | Use headings only for a long, complicated description. |
 | A few introductory sentences in each section | Default for substantive sections | A very short subsection may already explain its purpose in its first sentence. Avoid empty previews. |
-| Subsection titles and prose | Default | Prefer short, informative titles and direct statements. Avoid rhetorical questions. |
+| Subsection titles and prose | Default | Prefer short, informative titles and direct statements. Avoid rhetorical questions and filler such as “we have that.” |
 | Economy of notation | Default | Introduce a symbol when it makes the argument easier to follow. |
 | Compact algorithm overview in Section 1 | Early overview is a default; exact placement is a project choice | The triangulation paper specifically requires Section 1. Other papers may need brief setup first. |
 | Key concepts in definition environments | Default for central, reused concepts | Define local notation inline. Do not create a separate environment for every variable. |
 | Sectioning commands inside proofs | Prohibited | Use ordinary paragraph breaks. Move material requiring headings before the theorem. |
 | Present-tense exposition | Requirement | Use the present tense even when referring to later sections or proof steps. |
 | Semicolons in prose | Avoid | A period usually gives the reader two shorter, clearer sentences. |
-| Direct definitions | Preferred | The color of `\emphi` or `\emphw` already identifies the term. Omit redundant “we call” phrasing. |
+| Direct definitions | Preferred | The color of `\emphi` or `\emphw` already identifies the term. Omit redundant “we say (that),” “we call,” and “is called” phrasing. |
 | A running example and figures | Recommended when they reduce abstraction | They are not mandatory for a short or already transparent argument. |
 | Explain familiar constructions briefly | Default | Expand only the nonstandard detail needed for correctness or cost. |
 | Shared prefix, typed references, BibLaTeX/Biber, separate figure files | Requirement under this standard | Follow the standard prefix (`templates/prefix.tex`); these mechanics are not optional writing preferences. Preserve explicit project instructions and mathematical content. |

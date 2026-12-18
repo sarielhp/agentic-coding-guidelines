@@ -107,9 +107,10 @@ construction depends on the operation currently being explained.
   These are the literal color and macro definitions in `sariel.sty`. When
   synchronizing them, consult that file rather than choosing a substitute color.
 - Prefer direct definitions. When `\emphi` or `\emphw` highlights a term,
-  the color already identifies what is being defined. Omit introductory
-  wording such as “we call” or “is called” when it adds no information.
-  For example, write “A vertex is `\emphi{isolated}` if it has degree zero.”
+  the color already identifies what is being defined. Omit redundant
+  introductory wording such as “we say (that),” “we call,” or “is called”
+  when it adds no information. For example, write “A vertex is
+  `\emphi{isolated}` if it has degree zero.”
 - Introduce notation only when it makes the argument easier to follow.
   For a quantity used once or twice, prefer words if they are equally concise.
   Avoid unnecessary indices. Use consistent names for distinct objects and
@@ -154,6 +155,10 @@ end the sentence. Prefer a period and two shorter, clearer sentences.
 >
 > — Kurt Vonnegut, [*A Man Without a Country*, chapter 3](https://languagelog.ldc.upenn.edu/myl/VonnegutLessonInCreativeWriting.pdf#page=1)
 
+Avoid filler phrasing such as “we have that.” Following Knuth, Larrabee, and
+Roberts (*Mathematical Writing*), write “We have $x = y$” (or state the
+relation directly) rather than “We have that $x = y$.”
+
 Use concrete verbs, clear antecedents, and consistent terminology. Read important
 passages for flow. Avoid unexplained jargon, long noun clusters, and references
 such as "the above argument" when several arguments could be meant. Do not
@@ -182,11 +187,15 @@ label identities. Follow explicit project build and page-layout instructions.
   Do not mix in BibTeX commands. Check bibliographic facts against
   sources rather than trusting inherited entries.
 - Use typed labels and references, such as `\lemlab`/`\lemref`,
-  `\seclab`/`\secref`, and `\eqlab`/`\Eqref`. Define raw primitives only in
-  the helpers. Use a deferred figure-label helper so the underlying label is
-  assigned after the caption sets its number.
+  `\seclab`/`\secref`, `\figlab`/`\figref`, and `\eqlab`/`\Eqref`. Define raw
+  primitives only in the helpers. Load `\usepackage{caption}` (before
+  `hyperref`) so figure and table hyperlinks jump to the top of the float
+  rather than its caption.
 - Put a typed label on its own line. In a labeled environment, put it first,
   followed by a line containing only `%`, with the label line ending in `%`.
+  The exception is captioned floats (`figure`, `figure*`, `table`, `table*`),
+  where the standard `\caption{...}` sets the float number and `\figlab{...}`
+  (or `\tablab{...}`) goes immediately after `\caption{...}` on its own line.
 - Use `\emphi{...}` for a term being defined and reused, as required in Section 4;
   use ordinary emphasis for ordinary emphasis. If naming a work with three or
   more authors in prose, use `FirstAuthor \etal \cite{key}`.

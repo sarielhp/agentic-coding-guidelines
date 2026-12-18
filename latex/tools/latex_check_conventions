@@ -21,6 +21,8 @@ module LatexCheckConventions
   FIGURE = /\\includegraphics(?:\[[^\]]*\])?\{([^}]+)\}/
   BEGIN_ENV = /\\begin\{([^}]+)\}/
   END_ENV = /\\end\{([^}]+)\}/
+  CAPTION_START = /\\caption\*?(?=\s*[\[{])/
+  CAPTIONED_FLOAT_ENVS = %w[figure figure* table table*].freeze
 
   module_function
 
@@ -49,19 +51,77 @@ module LatexCheckConventions
     issues
   end
 
+  def caption_closes?(entry, char)
+    if entry[:caption_depth]
+      entry[:caption_depth] += 1 if char == '{'
+      entry[:caption_depth] -= 1 if char == '}'
+      return entry[:caption_depth].zero?
+    end
+    entry[:opt_depth] += 1 if char == '['
+    entry[:opt_depth] -= 1 if char == ']' && entry[:opt_depth].positive?
+    entry[:caption_depth] = 1 if char == '{' && entry[:opt_depth].zero?
+    false
+  end
+
+  def advance_caption_braces(entry, code, pos, index)
+    (pos...code.length).each do |idx|
+      next if TexSource.escaped?(code, idx)
+      next unless caption_closes?(entry, code[idx])
+
+      entry[:caption_depth] = nil
+      entry[:caption_end] = index
+      break
+    end
+  end
+
+  def update_caption_state(entry, code, index)
+    return unless CAPTIONED_FLOAT_ENVS.include?(entry[:env])
+
+    if entry[:caption_depth] || entry[:awaiting_brace]
+      entry[:awaiting_brace] = false
+      advance_caption_braces(entry, code, 0, index)
+      entry[:awaiting_brace] = true if entry[:caption_depth].nil? && entry[:caption_end] != index
+      return
+    end
+
+    cap_match = matches(code, CAPTION_START).first
+    return unless cap_match
+
+    entry[:caption_end] = nil
+    entry[:opt_depth] = 0
+    advance_caption_braces(entry, code, cap_match.end(0), index)
+    entry[:awaiting_brace] = true if entry[:caption_depth].nil? && entry[:caption_end] != index
+  end
+
+  def label_placement_issues(entry, lines, index)
+    if CAPTIONED_FLOAT_ENVS.include?(entry[:env])
+      return entry[:caption_end] == index - 1 ? [] : ['float label must immediately follow \\caption']
+    end
+
+    issues = []
+    issues << 'environment label must be its first interior line' unless index == entry[:start] + 1
+    issues << 'environment label line must end with %' unless lines[index].rstrip.end_with?('%')
+    issues << 'environment label needs a following line containing only %' unless lines[index + 1]&.strip == '%'
+    issues
+  end
+
   def environment_issues(code, lines, index, stack)
     issues = []
     begin_match = matches(code, BEGIN_ENV).first
-    stack << [begin_match[1], index] if begin_match
+    if begin_match
+      stack << {
+        env: begin_match[1], start: index, caption_depth: nil,
+        caption_end: nil, awaiting_brace: false, opt_depth: 0
+      }
+    end
 
-    if matches(code, TYPED_LABEL).any? && stack.any? && stack.last[0] != 'document'
-      issues << 'environment label must be its first interior line' unless index == stack.last[1] + 1
-      issues << 'environment label line must end with %' unless lines[index].rstrip.end_with?('%')
-      issues << 'environment label needs a following line containing only %' unless lines[index + 1]&.strip == '%'
+    if stack.any? && stack.last[:env] != 'document'
+      issues.concat(label_placement_issues(stack.last, lines, index)) if matches(code, TYPED_LABEL).any?
+      update_caption_state(stack.last, code, index)
     end
 
     end_match = matches(code, END_ENV).first
-    stack.pop if end_match && stack.last&.first == end_match[1]
+    stack.pop if end_match && stack.last&.dig(:env) == end_match[1]
     issues
   end
 
@@ -111,8 +171,10 @@ module LatexCheckConventions
              BibLaTeX with Biber: \\addbibresource, \\printbibliography).
           3. Math delimiters: Flags $$...$$ (requires \\[...\\]) and verifies math boundaries
              occupy their own lines.
-          4. Label placement: Verifies typed labels occupy their own line, are placed as the
-             first interior line of labeled environments, end in %, and are followed by a % line.
+          4. Label placement: Verifies typed labels occupy their own line. Inside labeled
+             environments, they must be the first interior line, end in %, and be followed
+             by a % line—except inside captioned floats (figure/figure*/table/table*),
+             where the label must immediately follow \\caption{...}.
           5. Figure structure: Verifies figure paths point to figs/ and flags raw tikzpicture
              environments embedded directly in manuscripts (requires separate PDF figures).
 
