@@ -143,8 +143,8 @@ construction depends on the operation currently being explained.
 - **Keep figures near their citations.** Moving a figure out of a proof is
   advisory rather than mandatory. If a figure lands on a later page than the
   proof or passage that cites it, try moving it earlier in the source so it
-  appears close to its citation, checking that its caption uses only already
-  defined or self-contained notation.
+  appears close to its citation, checking that its caption and artwork labels
+  use only already defined or self-contained notation.
 - Never use a sectioning command inside a proof. This includes `\part`,
   `\chapter`, `\section`, `\subsection`, `\subsubsection`, `\paragraph`,
   `\subparagraph`, and their starred forms. Use ordinary paragraph breaks.
@@ -328,6 +328,16 @@ occurrences in each affected style or layout, plus any flagged or uncertain ones
 This retains a manual legibility check without requiring an image of every
 definition or every changed page. Source markup alone does not establish the
 compiled appearance; metadata alone does not establish visual clarity.
+
+**Run an independent regression review after significant changes.** When
+applying these standards produces substantial rewrites (such as hoisting
+algorithms out of proofs, tightening theorem statements, or renaming
+notation), run an independent review (e.g., a fresh reviewer or separate
+pass) comparing the revised manuscript against the original, and fix any
+degradations it finds. Pay particular attention to altered scope or dropped
+hypotheses, deleted intuition or motivation, orphaned or out-of-order
+symbols in prose, captions, or figure artwork, and floats drifting far from
+their citations or across section boundaries.
 
 Record the automated checks and the pages or regions visually inspected. State
 coverage and unresolved concerns accurately; do not report sampled inspection

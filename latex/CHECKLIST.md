@@ -64,6 +64,11 @@ Report unavailable tools or blocked checks as incomplete, not as passes.
   other budget exception has the required source comment).
 - [ ] **Conflicts:** any real venue or project conflict has a narrow documented
   resolution. Unaffected requirements remain in force.
+- [ ] **Independent regression review (for significant changes):** after
+  substantive rewrites, an independent review compared the revised manuscript
+  against the original and fixed any degradations (altered scope or dropped
+  hypotheses, lost intuition, orphaned or premature symbols in prose,
+  captions, or figure artwork, and float drift).
 - [ ] **Completion report:** distinguish document production, mathematical review,
   and experiments. Record automated checks, actual visual coverage, and outstanding
   concerns. Do not present sampled visual checks as a complete visual pass or
