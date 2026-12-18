@@ -42,7 +42,10 @@ mandatory headings. Use headings only for long, complicated descriptions.
 
 Keep the algorithm separate from its analysis. A reader should be able to
 implement the procedure without extracting steps from a proof. Brief comments
-can explain a step. Correctness and running time may appear in either order
+or forward references can explain a step or parameter choice, and separating
+a procedure from its proof must not discard the high-level intuition for why
+the design works (keep that intuition right before the algorithm or at the
+start of the proof). Correctness and running time may appear in either order
 or together for a simple procedure.
 
 Distinguish the assumptions needed to run the algorithm, prove correctness,
@@ -117,16 +120,31 @@ construction depends on the operation currently being explained.
   explain when multiple records can represent the same geometric point.
 - Avoid both uppercase `A` and lowercase `a` as mathematical notation, including
   indexed forms such as `A_i` and `a_i`. The only exception is `\mathcal{A}`
-  to denote an arrangement.
-- **Every theorem must be self-contained.** Read the statement in isolation.
-  It must identify the input, assumptions, parameters and their ranges,
-  and the precise guarantee. Define the symbols needed to interpret it.
-  You may refer to established terminology and previously defined algorithms
-  by name or by a precise cross-reference.
+  to denote an arrangement. When renaming notation (for this rule or any other
+  cleanup), choose fresh symbols that do not collide with—or visually
+  crowd—other symbols used locally (for example, avoid introducing `T` right
+  next to a local coordinate `t`, or overloading one letter such as `S` across
+  several nearby roles).
+- **Every theorem must be self-contained.** Read every theorem, corollary,
+  and cross-referenced lemma in isolation. It must identify the input,
+  assumptions, parameters and their ranges, and the precise guarantee, and
+  define the symbols needed to interpret it. To keep statements both
+  self-contained and concise, place recurring assumptions, standing setups,
+  and problem definitions in their own labeled environments (such as
+  `problem`, `assumption`, or `definition`) and cite them alongside
+  established terminology and previously defined algorithms. Consecutive
+  local helper lemmas within a subsection may inherit the subsection's
+  standing setup instead of repeating boilerplate, provided every hypothesis
+  that changes or narrows the scope is stated explicitly.
 - **Place each theorem immediately before its proof.** Put motivation,
   constructions, and supporting lemmas before the statement. Apply the same
   rule to other statements proved in the paper. No prose, figure, or table
-  should intervene.
+  should intervene between a statement and the start of its proof.
+- **Keep figures near their citations.** Moving a figure out of a proof is
+  advisory rather than mandatory. If a figure lands on a later page than the
+  proof or passage that cites it, try moving it earlier in the source so it
+  appears close to its citation, checking that its caption uses only already
+  defined or self-contained notation.
 - Never use a sectioning command inside a proof. This includes `\part`,
   `\chapter`, `\section`, `\subsection`, `\subsubsection`, `\paragraph`,
   `\subparagraph`, and their starred forms. Use ordinary paragraph breaks.
@@ -243,11 +261,14 @@ skill and each figure's generator. The stable requirements are:
 - Use actual mathematical labels and a self-contained figure macro preamble.
   Follow the skill's palette, contrast, arrowhead-clearance, and label conventions;
   inspect geometry and typography at the final inclusion size.
-- Keep captions, subcaptions, and all figure-specific explanatory prose within
-  six combined typeset lines, aiming below four. Count rendered lines, not source
-  newlines. Longer necessary explanations require the nearby source comment
-  specified by the skill; this is a documented exception, not an automatic
-  permission request. Do not evade the budget by moving text into the artwork.
+- For standalone figures, keep captions, subcaptions, and figure-specific
+  explanatory prose within six combined typeset lines, aiming below four.
+  Count rendered lines, not source newlines. Worked examples tied to a figure
+  are exempt from this prose budget, and never cut a notation definition
+  needed to read the figure's own labels to fit the cap. Other longer
+  necessary explanations require the nearby source comment specified by the
+  skill; this is a documented exception, not an automatic permission request.
+  Do not evade the budget by moving text into the artwork.
 - Verify both nonempty artifacts, editable geometry, labels, and every new or
   modified figure page. When integrating, check the manuscript's references,
   final figure size, and combined prose budget. Report unverified results

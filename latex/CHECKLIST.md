@@ -12,8 +12,12 @@ Report unavailable tools or blocked checks as incomplete, not as passes.
   execution, correctness, and resource bounds are clear.
 - [ ] **Choice of results:** the main statement brings out the strongest
   illuminating result. Consider a remark for a more technical refinement.
-- [ ] **Theorem statements:** read every theorem in isolation and check its
-  inputs, assumptions, notation, parameter ranges, and guarantee.
+- [ ] **Theorem statements:** read every theorem, corollary, and
+  cross-referenced lemma in isolation and check its inputs, assumptions,
+  notation, parameter ranges, and guarantee. Factor shared assumptions and
+  problem definitions into their own labeled environments so statements stay
+  concise; consecutive local helper lemmas may inherit a subsection's
+  standing setup while stating any changed hypothesis explicitly.
 - [ ] **Organization and prose:** subsection titles are short and informative.
   Replace empty openings, rhetorical questions, and filler such as “we have
   that” with direct statements.
@@ -35,7 +39,9 @@ Report unavailable tools or blocked checks as incomplete, not as passes.
   remove redundant “we say (that),” “we call,” and “is called” wording.
 - [ ] **Mathematical notation:** remove symbols and indices that do not
   simplify the argument. The paper avoids `A` and `a`, including indexed
-  forms. The only exception is `\mathcal{A}` to denote an arrangement.
+  forms. The only exception is `\mathcal{A}` to denote an arrangement. When
+  renaming symbols, verify that replacements do not collide with or visually
+  crowd nearby notation.
 - [ ] **Definition visibility:** defining occurrences of reused key concepts
   were read for meaning and checked for the `sariel.sty` version of `\emphi`,
   including its color, bold italics, and index hook. Compiled font/color data
@@ -52,8 +58,10 @@ Report unavailable tools or blocked checks as incomplete, not as passes.
 - [ ] **Figures, when changed:** generators ran; matching nonempty PDF/Ipe files
   and editable sources are present; every new or modified figure page was
   inspected. After scaling, label size approximately matches the body text.
-  References and the combined caption/prose budget were checked. Any necessary
-  budget exception has the required source comment.
+  Check placement near the citing passage (move a float earlier if it lands on
+  a later page), references, required label definitions, and the combined
+  caption/prose budget for standalone figures (worked examples are exempt; any
+  other budget exception has the required source comment).
 - [ ] **Conflicts:** any real venue or project conflict has a narrow documented
   resolution. Unaffected requirements remain in force.
 - [ ] **Completion report:** distinguish document production, mathematical review,

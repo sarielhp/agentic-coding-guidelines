@@ -18,8 +18,8 @@ to change a working manuscript gratuitously.
 | Self-contained algorithm description | Requirement at the chosen abstraction level | Named subroutines and standard primitives can be referenced; their relevant contracts must be available. |
 | Separate algorithm from analysis | Strong default | Make the procedure readable on its own. Distinguish assumptions for execution, correctness, and cost. |
 | Choice of main result | Default | Lead with the strongest result that clarifies the idea. A technical refinement can go in a remark. |
-| Self-contained theorem statements | Requirement | Every theorem must make sense in isolation. Precise references to previously defined algorithms are fine. |
-| Statement and proof placement | Requirement | Put the buildup before the statement. The proof follows immediately, without intervening prose or floats. |
+| Self-contained theorem statements | Requirement (with environment factoring) | Every theorem, corollary, and cross-referenced lemma must make sense in isolation. Factor shared assumptions and problem definitions into their own labeled environments to keep statements concise, and allow consecutive local helper lemmas to inherit a subsection's standing setup while stating any changed hypotheses. |
+| Statement and proof placement | Requirement (figure placement advisory) | Put the buildup before the statement. The proof follows immediately, without intervening prose or floats. Moving a figure out of a proof is advisory: move it earlier if it floats to a later page than its citation, ensuring caption notation is already defined. |
 | Proof endings | Requirement | Check every QED symbol in the PDF, especially when a proof ends in a display. |
 | Correctness before running time | Default | Reverse the order if that makes dependencies clearer; combine simple analyses. |
 | Four explicit headings for every algorithm | Optional; normally omit | Use headings only for a long, complicated description. |
@@ -38,7 +38,7 @@ to change a working manuscript gratuitously.
 | Layout normalization and reindentation with `tex-fmt` | Requirement | Run `tools/latex_fix_layout` to normalize delimiters and labels, then copy `tools/latex_indent` from the standards repository and use it directly on revised manuscript sources with the standard exclusions (`prefix.tex`, `figs/`). Copying `tex-fmt.toml` into the project repository is explicitly forbidden. Review the diff. A short edit is not a reason to skip formatting. |
 | `\emphi{...}` when defining reused key concepts | Requirement of special importance | The author needs more visible definition typography than ordinary `\emph{...}`. Use it for defining occurrences, including inline definitions. |
 | Label placement, reference helpers, and math-delimiter layout | Requirement | Apply the low-level conventions consistently and run `tools/latex_check_conventions`. |
-| Figure production and integration | Apply `draw-figures` when creating or revising mathematical figures | Follow its artifact, reproducibility, label, caption-budget, and inspection requirements. The decision to add a figure remains contextual. |
+| Figure production and integration | Apply `draw-figures` when creating or revising mathematical figures | Follow its artifact, reproducibility, label, caption-budget (standalone figures only; worked examples and required label definitions exempt), and inspection requirements. The decision to add a figure remains contextual. |
 | Figure label size | Default | Match the surrounding body text approximately after scaling. |
 | `\usepackage[in]{fullpage}` | Project choice | Required in the current triangulation drafts; do not override a venue's mandated layout. |
 | `latexmk -norc`, build wrapper, and auxiliary location | Project choice | Follow the paper's recorded build command. This repository's temporary-file rules still apply. |
