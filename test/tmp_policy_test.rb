@@ -3,6 +3,7 @@
 require_relative 'tmp_env'
 require 'minitest/autorun'
 require 'fileutils'
+require 'minitest/mock'
 
 # The standards repository follows its own rule (README, "Temporary and cached files"):
 # its programs and templates create temporary files only through ProjectTmp,
@@ -41,6 +42,14 @@ class TmpPolicyTest < Minitest::Test
     assert_equal File.join(ENV.fetch('XDG_CACHE_HOME'), 'standards', 'policy-test'), path
     assert File.directory?(path)
     assert path.start_with?(STANDARDS_TEST_RUN), 'tests never write to the real cache'
+  end
+
+  # Windows has no password database: getpwuid is nil and the uid is 0 for
+  # every user, so the login name names the user's directory.
+  def test_user_name_without_a_password_entry_is_the_login
+    Etc.stub(:getpwuid, nil) do
+      Etc.stub(:getlogin, 'someone') { assert_equal 'someone', ProjectTmp.user_name }
+    end
   end
 
   def test_tree_layout_and_sweep
