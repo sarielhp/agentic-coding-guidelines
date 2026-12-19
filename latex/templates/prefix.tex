@@ -1,26 +1,79 @@
 % Shared packages, environments, and paper-specific macros belong here.
+% Include optional helper macros and packages below only if they are used or
+% relevant for the paper.
+
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage{lmodern}
+\else
+  \usepackage{fontspec}
+  \setmainfont{Latin Modern Roman}
+\fi
+
 \usepackage{amsmath}
 \usepackage{amssymb}
+\usepackage{amsthm}
+\usepackage{mleftright}
 \usepackage{xcolor}
 \usepackage{xspace}
 \usepackage{graphicx}
 \usepackage{caption}
-\usepackage{amsthm}
+\usepackage{etoolbox}
+\usepackage{titlesec}
 \usepackage[backend=biber,style=alphabetic]{biblatex}
 \usepackage{hyperref}
 
+% Hyperref styling and automatic PDF metadata from ~/papers/styles/sariel.sty.
+\hypersetup{%
+  breaklinks,%
+  colorlinks=true,%
+  urlcolor=[rgb]{0.25,0.0,0.0},%
+  linkcolor=[rgb]{0.5,0.0,0.0},%
+  citecolor=[rgb]{0,0.2,0.445},%
+  filecolor=[rgb]{0,0.0,0.4},%
+  anchorcolor=[rgb]{0.0,0.1,0.2}%
+}
+\makeatletter
+\AtBeginDocument{%
+  \hypersetup{pdftitle={\@title}, pdfauthor={\@author}}%
+}
+\makeatother
+
+% Section and paragraph heading punctuation from ~/papers/styles/sariel.sty
+% (omit if a venue class controls headings).
+\titlelabel{\thetitle. }%
+\newcommand{\addperiod}[1]{#1.}
+\titleformat{\paragraph}[runin]{\normalfont\bfseries}{\theparagraph}{0pt}{\addperiod}
+\makeatletter
+\patchcmd{\ttlh@hang}{\parindent\z@}{\parindent\z@\leavevmode}{}{}
+\patchcmd{\ttlh@hang}{\noindent}{}{}{}
+\makeatother
+
+% Section-scoped numbering for floats and equations.
+\numberwithin{figure}{section}
+\numberwithin{table}{section}
+\numberwithin{equation}{section}
+
+% All theorem-like environments must share the [theorem] counter.
+% Declare additional environments below only if used in the paper.
 \newtheorem{theorem}{Theorem}[section]
 \newtheorem{lemma}[theorem]{Lemma}
 \newtheorem{corollary}[theorem]{Corollary}
 \theoremstyle{definition}
 \newtheorem{definition}[theorem]{Definition}
 
-% Definition emphasis from ~/papers/styles/sariel.sty; preserve the index hook.
+% Required QED symbol from ~/papers/styles/sariel.sty.
+\newcommand{\myqedsymbol}{\rule{2mm}{2mm}}
+\renewcommand{\qedsymbol}{\myqedsymbol}
+
+% Required definition emphasis from ~/papers/styles/sariel.sty; preserve the index hook.
 \definecolor{blue25emph}{rgb}{0, 0, 11}
 \newcommand{\emphic}[2]{\textcolor{blue25emph}{\textbf{\emph{#1}}}\index{#2}}
 \newcommand{\emphi}[1]{\emphic{#1}{#1}}
 \newcommand{\etal}{\textit{et~al.}\xspace}
 
+% Core typed label and reference helpers.
 \newcommand{\typedref}[2]{\hyperref[#2]{#1~\ref*{#2}}}
 \newcommand{\thmlab}[1]{\label{thm:#1}}
 \newcommand{\thmref}[1]{\typedref{Theorem}{thm:#1}}
@@ -38,5 +91,93 @@
 % Place \figlab immediately after \caption inside figure environments.
 \newcommand{\figlab}[1]{\label{fig:#1}}
 \newcommand{\figref}[1]{\typedref{Figure}{fig:#1}}
+
+% =========================================================================
+% Optional canonical helpers from ~/papers/styles/sariel.sty.
+% Uncomment or copy ONLY the definitions used or relevant for the paper.
+% =========================================================================
+%
+% --- Additional theorem-like environments (must share [theorem]) ---
+% \newtheorem{proposition}[theorem]{Proposition}
+% \newtheorem{claim}[theorem]{Claim}
+% \newtheorem{fact}[theorem]{Fact}
+% \newtheorem{observation}[theorem]{Observation}
+% \newtheorem{conjecture}[theorem]{Conjecture}
+% \theoremstyle{definition}
+% \newtheorem{defn}[theorem]{Definition}
+% \newtheorem{problem}[theorem]{Problem}
+% \newtheorem{example}[theorem]{Example}
+% \newtheorem{remark}[theorem]{Remark}
+% \newtheorem{assumption}[theorem]{Assumption}
+%
+% --- Additional typed label/reference helpers ---
+% \newcommand{\proplab}[1]{\label{prop:#1}}
+% \newcommand{\propref}[1]{\typedref{Proposition}{prop:#1}}
+% \newcommand{\clmlab}[1]{\label{claim:#1}}
+% \newcommand{\clmref}[1]{\typedref{Claim}{claim:#1}}
+% \newcommand{\obslab}[1]{\label{obs:#1}}
+% \newcommand{\obsref}[1]{\typedref{Observation}{obs:#1}}
+% \newcommand{\problab}[1]{\label{prob:#1}}
+% \newcommand{\probref}[1]{\typedref{Problem}{prob:#1}}
+% \newcommand{\exmlab}[1]{\label{exm:#1}}
+% \newcommand{\exmref}[1]{\typedref{Example}{exm:#1}}
+% \newcommand{\remlab}[1]{\label{rem:#1}}
+% \newcommand{\remref}[1]{\typedref{Remark}{rem:#1}}
+% \newcommand{\asmlab}[1]{\label{asm:#1}}
+% \newcommand{\asmref}[1]{\typedref{Assumption}{asm:#1}}
+% \newcommand{\tablab}[1]{\label{tab:#1}}
+% \newcommand{\tabref}[1]{\typedref{Table}{tab:#1}}
+% \newcommand{\apndlab}[1]{\label{apnd:#1}}
+% \newcommand{\apndref}[1]{\typedref{Appendix}{apnd:#1}}
+% \newcommand{\alglab}[1]{\label{alg:#1}}
+% \newcommand{\algref}[1]{\typedref{Algorithm}{alg:#1}}
+% \newcommand{\itemlab}[1]{\label{item:#1}}
+% \newcommand{\itemref}[1]{\hyperref[item:#1]{\ref*{item:#1}}}
+%
+% --- Custom-text hyperlink variants (*refY) from ~/papers/styles/sariel.sty ---
+% Link a phrase directly to its definition or statement without printing an
+% explicit parenthetical reference (e.g., \defrefY{foo}{valid} instead of
+% "valid (\defref{foo})"). Define only the variants used in the paper.
+% \newcommand{\defrefY}[2]{\hyperref[def:#1]{#2}}
+% \newcommand{\thmrefY}[2]{\hyperref[thm:#1]{#2}}
+% \newcommand{\lemrefY}[2]{\hyperref[lem:#1]{#2}}
+% \newcommand{\correfY}[2]{\hyperref[cor:#1]{#2}}
+% \newcommand{\probrefY}[2]{\hyperref[prob:#1]{#2}}
+% \newcommand{\secrefY}[2]{\hyperref[sec:#1]{#2}}
+% \newcommand{\figrefY}[2]{\hyperref[fig:#1]{#2}}
+% \newcommand{\exmrefY}[2]{\hyperref[exm:#1]{#2}}
+% \newcommand{\remrefY}[2]{\hyperref[rem:#1]{#2}}
+%
+% --- Math in section headings (PDF bookmarks) ---
+% \providecommand{\TPDF}[2]{\texorpdfstring{#1}{#2}}
+%
+% --- Common math helpers ---
+% \newcommand{\pth}[1]{\mleft(#1\mright)}
+% \newcommand{\cardin}[1]{\lvert#1\rvert}
+% \newcommand{\Set}[2]{\left\{#1 \;\middle\vert\; #2\right\}}
+% \newcommand{\eps}{\varepsilon}
+% \usepackage{stmaryrd}
+% \providecommand{\IntRange}[1]{\mleft\llbracket#1\mright\rrbracket}
+%
+% --- Compact list environments ---
+% \usepackage[inline]{enumitem}
+% \newlist{compactenumA}{enumerate}{5}
+% \setlist[compactenumA]{topsep=0pt,itemsep=-1ex,partopsep=1ex,parsep=1ex,label=(\Alph*)}
+% \newlist{compactenuma}{enumerate}{5}
+% \setlist[compactenuma]{topsep=0pt,itemsep=-1ex,partopsep=1ex,parsep=1ex,label=(\alph*)}
+% \newlist{compactenumi}{enumerate}{5}
+% \setlist[compactenumi]{topsep=0pt,itemsep=-1ex,partopsep=1ex,parsep=1ex,label=(\roman*)}
+% \newlist{compactitem}{itemize}{5}
+% \setlist[compactitem]{topsep=0pt,itemsep=-1ex,partopsep=1ex,parsep=1ex,label=\ensuremath{\bullet}}
+%
+% --- Terms and complexity classes ---
+% \newcommand{\Term}[1]{\textsf{#1}}
+% \DefineNamedColor{named}{OliveGreen}{cmyk}{0.64,0,0.95,0.40}
+% \providecommand{\ComplexityClass}[1]{\textcolor[named]{OliveGreen}{\textsc{#1}}}
+% \providecommand{\NPHard}{\ComplexityClass{NP-Hard}\index{NP!hard}\xspace}
+% \providecommand{\NPComplete}{\ComplexityClass{NP-Complete}\index{NP!complete}\xspace}
+% \providecommand{\NP}{\ComplexityClass{NP}\index{NP}\xspace}
+% \providecommand{\coNP}{\ComplexityClass{co-NP}\xspace}
+% \providecommand{\POLYT}{\ComplexityClass{P}\xspace}
 
 % Add paper-specific package imports and macro definitions below.

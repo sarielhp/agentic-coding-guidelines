@@ -132,7 +132,10 @@ construction depends on the operation currently being explained.
   self-contained and concise, place recurring assumptions, standing setups,
   and problem definitions in their own labeled environments (such as
   `problem`, `assumption`, or `definition`) and cite them alongside
-  established terminology and previously defined algorithms. Consecutive
+  established terminology and previously defined algorithms—preferring
+  custom-text hyperlinks such as `\defrefY{<label>}{<term>}` (see Section 6)
+  when linking a term back to its definition would otherwise clutter the
+  statement with repeated parentheticals like `(\defref{...})`. Consecutive
   local helper lemmas within a subsection may inherit the subsection's
   standing setup instead of repeating boilerplate, provided every hypothesis
   that changes or narrows the scope is stated explicitly.
@@ -148,6 +151,29 @@ construction depends on the operation currently being explained.
 - Never use a sectioning command inside a proof. This includes `\part`,
   `\chapter`, `\section`, `\subsection`, `\subsubsection`, `\paragraph`,
   `\subparagraph`, and their starred forms. Use ordinary paragraph breaks.
+- **Required QED symbol:** every paper must use the solid square QED symbol
+  from `/home/sariel/papers/styles/sariel.sty` (load that style or copy the
+  definitions into `prefix.tex` when using `amsthm`; do not keep the default
+  hollow square):
+
+  ```tex
+  \newcommand{\myqedsymbol}{\rule{2mm}{2mm}}
+  \renewcommand{\qedsymbol}{\myqedsymbol}
+  ```
+- **Shared counter and section-scoped numbering:** all theorem-like
+  environments (`theorem`, `lemma`, `corollary`, `proposition`, `claim`,
+  `fact`, `observation`, `definition`/`defn`, `problem`, `example`, `remark`,
+  `assumption`, etc.) must share a single counter numbered within sections
+  (`\newtheorem{theorem}{Theorem}[section]` and `[theorem]` for every other
+  environment). Never give `example`, `definition`, `remark`, or similar
+  environments an independent counter. Number figures, tables, and equations
+  within sections as well:
+
+  ```tex
+  \numberwithin{figure}{section}
+  \numberwithin{table}{section}
+  \numberwithin{equation}{section}
+  ```
 - Explain the decisive step in a difficult proof. Do not replace it by a claim
   that the conclusion is clear. Give long proofs a short route through their
   main steps; let short proofs remain short.
@@ -201,6 +227,27 @@ label identities. Follow explicit project build and page-layout instructions.
   (starter template in [`templates/prefix.tex`](templates/prefix.tex)).
   Keep the main file focused on the class, prefix input, bibliography resources,
   metadata, and body. Split long manuscripts by meaningful sections.
+- **Standard preamble defaults from `sariel.sty`:** unless a venue class
+  controls the relevant styling, configure `prefix.tex` with `T1`/`lmodern`
+  (under pdfLaTeX) or `fontspec`, `mleftright`, `hyperref` with `breaklinks`,
+  `colorlinks=true`, muted link/cite/URL colors, and automatic
+  `pdftitle`/`pdfauthor` metadata, section-scoped numbering for figures,
+  tables, and equations, and `titlesec` trailing periods on section numbers
+  and run-in `\paragraph` headings (as in `templates/prefix.tex`).
+- **Include optional `sariel.sty` commands only when used or relevant:** keep
+  each paper's `prefix.tex` lean—do not copy unused macros or packages. When
+  a paper needs any of the following, copy the canonical definition from
+  `templates/prefix.tex` (or `/home/sariel/papers/styles/sariel.sty`):
+  additional theorem environments (all sharing `[theorem]`), additional typed
+  reference helpers (`\exmlab`/`\exmref`, `\remlab`/`\remref`,
+  `\problab`/`\probref`, `\proplab`/`\propref`, `\clmlab`/`\clmref`,
+  `\obslab`/`\obsref`, `\tablab`/`\tabref`, `\apndlab`/`\apndref`,
+  `\alglab`/`\algref`, `\asmlab`/`\asmref`, `\itemlab`/`\itemref`), `\TPDF`
+  for math inside section headings, common math helpers (`\pth`, `\cardin`,
+  `\Set`, `\eps`, `\IntRange` with `stmaryrd`), `enumitem` compact list
+  environments (`compactenumA`/`a`/`i`, `compactitem`), and `\Term` or
+  complexity-class macros (`\NP`, `\NPHard`, `\NPComplete`, `\coNP`,
+  `\POLYT`).
 - Use BibLaTeX with Biber, `\addbibresource`, and `\printbibliography`.
   Do not mix in BibTeX commands. Check bibliographic facts against
   sources rather than trusting inherited entries.
@@ -209,6 +256,15 @@ label identities. Follow explicit project build and page-layout instructions.
   primitives only in the helpers. Load `\usepackage{caption}` (before
   `hyperref`) so figure and table hyperlinks jump to the top of the float
   rather than its caption.
+- **Uncluttered definition links (`*refY`):** when linking a term or phrase
+  back to its definition or statement without printing an explicit reference
+  such as `(\defref{...})`, use `\defrefY{<label>}{<text>}` and its matching
+  variants (`\lemrefY`, `\thmrefY`, `\correfY`, `\probrefY`, `\secrefY`,
+  `\figrefY`, `\exmrefY`, `\remrefY`) from `sariel.sty` (for example,
+  `\defrefY{foo}{valid}` instead of `valid (\defref{foo})`). Keep ordinary
+  `\defref`/`\lemref`/`\thmref` when the prose refers directly to the
+  numbered statement (e.g., “by `\lemref{rows}`”). Define in `prefix.tex`
+  only the `*refY` variants actually used in the paper.
 - Put a typed label on its own line. In a labeled environment, put it first,
   followed by a line containing only `%`, with the label line ending in `%`.
   The exception is captioned floats (`figure`, `figure*`, `table`, `table*`),
@@ -301,9 +357,10 @@ reports are candidates for inspection, not reliable verdicts on layout.
 Select visual checks according to the change and the diagnostic results:
 
 - Check that no float separates a statement from its proof in the PDF.
-  Verify that every proof ends with a visible QED symbol, including proofs
-  ending in displayed equations. If the symbol falls on a line by itself,
-  use `\qedhere` where the proof environment supports it.
+  Verify that every proof ends with the visible solid-square QED symbol
+  (`\rule{2mm}{2mm}` from `sariel.sty`), including proofs ending in displayed
+  equations. If the symbol falls on a line by itself, use `\qedhere` where the
+  proof environment supports it.
 - Inspect each new or modified figure, including its labels and caption at the
   final inclusion size. The figure-specific requirements in Section 7 remain.
 - Inspect regions implicated by unresolved diagnostics or ambiguous extraction,

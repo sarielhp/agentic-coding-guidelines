@@ -27,10 +27,20 @@ Report unavailable tools or blocked checks as incomplete, not as passes.
   diff was inspected for unintended mathematical or typographic changes.
 - [ ] **References and conventions:** the convention checker (`tools/latex_check_conventions`)
   ran; citations, typed references, label targets, and relevant diagnostics were checked.
-- [ ] **Proof structure:** each proof immediately follows its statement in
-  the source and PDF. No proof contains a sectioning command, including
-  `\paragraph`, `\subparagraph`, or any starred form. Every proof has a
-  visible QED symbol in the PDF, including proofs ending in a display.
+  `prefix.tex` follows `templates/prefix.tex` (`T1`/`lmodern`, `mleftright`,
+  `hyperref` muted `colorlinks` and PDF metadata, `titlesec` heading periods
+  where venue class permits) and includes optional `sariel.sty` macros and
+  packages (including `*refY` helpers such as `\defrefY` for uncluttered
+  term-to-definition links) only when used or relevant for the paper.
+- [ ] **Proof structure and numbering:** each proof immediately follows its
+  statement in the source and PDF. No proof contains a sectioning command,
+  including `\paragraph`, `\subparagraph`, or any starred form. Every proof
+  must end with the visible solid-square QED symbol from `sariel.sty`
+  (`\rule{2mm}{2mm}`) in the PDF, including proofs ending in a display. All
+  theorem-like environments (theorems, lemmas, corollaries, definitions,
+  examples, problems, remarks, etc.) share one counter numbered within
+  sections (`[theorem]`), and figures, tables, and equations are numbered
+  within sections (`\numberwithin{...}{section}`).
 - [ ] **Present tense:** the exposition uses the present tense throughout,
   including previews and proof steps. Check for “we will” and “we’ll.”
 - [ ] **Sentence length:** review semicolons in prose and use a period
