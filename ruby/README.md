@@ -11,13 +11,13 @@
 Copy every Ruby template, preserving `.rb` on `settings.rb`, `tooling.rb`, `language.rb`, and `tmp_space.rb`. Entry points are installed without `.rb`:
 
 ```bash
-rtk proxy mkdir -p tools
+mkdir -p tools
 for source in ~/prog/standards/ruby/templates/*.rb; do
   name=${source##*/}
   case "$name" in settings.rb|tooling.rb|language.rb|tmp_space.rb) ;; *) name=${name%.rb} ;; esac
-  rtk proxy cp "$source" "tools/$name"
+  cp "$source" "tools/$name"
 done
-rtk proxy chmod +x tools/build tools/lint tools/test tools/gate tools/check tools/snapshot tools/commit tools/bump tools/install tools/release
+chmod +x tools/build tools/lint tools/test tools/gate tools/check tools/snapshot tools/commit tools/bump tools/install tools/release
 ```
 
 Read and adapt `tools/settings.rb`. Include `templates/Makefile.snippet` in the project Makefile; targets delegate to canonical scripts. Copy [templates/AGENTS_SNIPPET.md](templates/AGENTS_SNIPPET.md) into project agent instructions. The helpers are copied project assets; updating this standards repository does not upgrade existing projects automatically.
@@ -34,7 +34,7 @@ Read and adapt `tools/settings.rb`. Include `templates/Makefile.snippet` in the 
 | `install [names...]` | Build and verify only declared installation targets. |
 | `release <message>` | Commit, publish a patch release, and install to declared targets. |
 
-Use `rtk proxy tools/<command>` for these entry points. Pass the commit message as one literal argument. Use scripts directly for messages containing shell metacharacters; Make interpolation is not an escaping boundary. `tools/check` delegates to `tools/gate`, and `make ci` delegates to the full gate.
+Use `tools/<command>` for these entry points. Pass the commit message as one literal argument. Use scripts directly for messages containing shell metacharacters; Make interpolation is not an escaping boundary. `tools/check` delegates to `tools/gate`, and `make ci` delegates to the full gate.
 
 ## Release and installation configuration
 

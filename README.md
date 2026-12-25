@@ -222,14 +222,14 @@ After adopting the complete language tooling, create or reconcile the project co
 For requested onboarding, run from the project root:
 
 ```bash
-rtk proxy review-cycle --setup
-rtk proxy review-cycle --doctor
-rtk proxy tools/gate
+review-cycle --setup
+review-cycle --doctor
+tools/gate
 ```
 
 Setup requires executable `tools/build` and a resolvable gate before configuring local bws profiles/tool mounts. It checks host and sandbox prerequisites, creates missing configuration with local commits by default, adds ignore entries, and refreshes the recognized agent review section. Ruby projects receive `.ruby-version` if absent. Install dependencies separately. Existing configuration and unrelated agent sections are preserved; inspect explicit `push: true` settings. Setup does not copy lifecycle helpers or grant bws trust.
 
-Setup uses [workflow/templates/AGENTS_SNIPPET.md](workflow/templates/AGENTS_SNIPPET.md), with an embedded fallback when unavailable. Reconcile custom review sections manually when setup preserves them. See [workflow/README.md](workflow/README.md) for strict configuration validation, build ownership, differential verification, dry-run effects, publication checks, and remaining boundaries. Use `rtk proxy review-cycle --no-push` to override a push-enabled configuration.
+Setup uses [workflow/templates/AGENTS_SNIPPET.md](workflow/templates/AGENTS_SNIPPET.md), with an embedded fallback when unavailable. Reconcile custom review sections manually when setup preserves them. See [workflow/README.md](workflow/README.md) for strict configuration validation, build ownership, differential verification, dry-run effects, publication checks, and remaining boundaries. Use `review-cycle --no-push` to override a push-enabled configuration.
 
 ### Step 3: Repository lifecycle
 
@@ -302,27 +302,27 @@ Add the directives to your AI prompt or system instructions:
 When installation is requested and allowed by your environment, symlink the tools into your `$PATH` (e.g. `~/bin/`). Keep each wrapper's support files in its standards directory:
 
 ```bash
-rtk proxy mkdir -p ~/bin
+mkdir -p ~/bin
 
 # Go Tools
-rtk proxy ln -sf "$PWD/go/bin/go-audit" ~/bin/go-audit
-rtk proxy ln -sf "$PWD/go/bin/go-static-analysis" ~/bin/go-static-analysis
-rtk proxy ln -sf "$PWD/go/bin/go-install-tools" ~/bin/go-install-tools
+ln -sf "$PWD/go/bin/go-audit" ~/bin/go-audit
+ln -sf "$PWD/go/bin/go-static-analysis" ~/bin/go-static-analysis
+ln -sf "$PWD/go/bin/go-install-tools" ~/bin/go-install-tools
 
 # Rust Tools
-rtk proxy ln -sf "$PWD/rust/bin/rust-audit" ~/bin/rust-audit
-rtk proxy ln -sf "$PWD/rust/bin/rust-static-analysis" ~/bin/rust-static-analysis
-rtk proxy ln -sf "$PWD/rust/bin/rust-install-tools" ~/bin/rust-install-tools
+ln -sf "$PWD/rust/bin/rust-audit" ~/bin/rust-audit
+ln -sf "$PWD/rust/bin/rust-static-analysis" ~/bin/rust-static-analysis
+ln -sf "$PWD/rust/bin/rust-install-tools" ~/bin/rust-install-tools
 
 # Ruby Tools
-rtk proxy ln -sf "$PWD/ruby/bin/ruby-audit" ~/bin/ruby-audit
-rtk proxy ln -sf "$PWD/ruby/bin/ruby-static-analysis" ~/bin/ruby-static-analysis
-rtk proxy ln -sf "$PWD/ruby/bin/ruby-install-tools" ~/bin/ruby-install-tools
+ln -sf "$PWD/ruby/bin/ruby-audit" ~/bin/ruby-audit
+ln -sf "$PWD/ruby/bin/ruby-static-analysis" ~/bin/ruby-static-analysis
+ln -sf "$PWD/ruby/bin/ruby-install-tools" ~/bin/ruby-install-tools
 
 # Java Tools
-rtk proxy ln -sf "$PWD/java/bin/java-audit" ~/bin/java-audit
-rtk proxy ln -sf "$PWD/java/bin/java-static-analysis" ~/bin/java-static-analysis
-rtk proxy ln -sf "$PWD/java/bin/java-install-tools" ~/bin/java-install-tools
+ln -sf "$PWD/java/bin/java-audit" ~/bin/java-audit
+ln -sf "$PWD/java/bin/java-static-analysis" ~/bin/java-static-analysis
+ln -sf "$PWD/java/bin/java-install-tools" ~/bin/java-install-tools
 
 # Autonomous Review Workflow
 # review-cycle is installed from its own repository:

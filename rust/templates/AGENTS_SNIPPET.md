@@ -8,15 +8,15 @@ Use the exact command forms when applicable:
 
 | Command | Use |
 |---|---|
-| `rtk proxy tools/build` | Repository-local build |
-| `rtk proxy tools/gate` or `rtk proxy tools/check` | Fast gate; add `--full` for release verification |
-| `rtk proxy tools/lint` | Static feedback |
-| `rtk proxy tools/snapshot [message]` | Local checkpoint without gate/push |
-| `rtk proxy tools/commit [--full] <message>` | Requested gated local commit |
-| `rtk proxy tools/bump [major\|minor\|patch]` | Requested version bump and verified push |
-| `rtk proxy tools/bump --resume` | Resume an inspected failed push without bumping again |
-| `rtk proxy tools/install` | Requested installation to declared targets |
-| `rtk proxy tools/release [--no-install] <message>` | Requested release; installs to the declared targets via tools/install unless `--no-install` |
+| `tools/build` | Repository-local build |
+| `tools/gate` or `tools/check` | Fast gate; add `--full` for release verification |
+| `tools/lint` | Static feedback |
+| `tools/snapshot [message]` | Local checkpoint without gate/push |
+| `tools/commit [--full] <message>` | Requested gated local commit |
+| `tools/bump [major\|minor\|patch]` | Requested version bump and verified push |
+| `tools/bump --resume` | Resume an inspected failed push without bumping again |
+| `tools/install` | Requested installation to declared targets |
+| `tools/release [--no-install] <message>` | Requested release; installs to the declared targets via tools/install unless `--no-install` |
 
 Run routine build, lint, test, and gate checks for authorized work. Existing
 command approval allows execution; it does not authorize unrelated commits,

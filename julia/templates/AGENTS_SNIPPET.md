@@ -9,25 +9,25 @@ Use the exact command forms when applicable:
 
 | Command | Use |
 |---|---|
-| `rtk proxy julia-audit --strict` | Depth, complexity, size, idiom and trap audit |
-| `rtk proxy julia-static-analysis [paths]` | Syntax, formatting; JET and imports for a project |
-| `rtk proxy julia-static-analysis --aqua` | Aqua package checks (also run by the test suite) |
-| `rtk proxy julia --project=. -e 'using Pkg; Pkg.test()'` | Run the test suite |
+| `julia-audit --strict` | Depth, complexity, size, idiom and trap audit |
+| `julia-static-analysis [paths]` | Syntax, formatting; JET and imports for a project |
+| `julia-static-analysis --aqua` | Aqua package checks (also run by the test suite) |
+| `julia --project=. -e 'using Pkg; Pkg.test()'` | Run the test suite |
 
 Projects that copied the lifecycle templates also have these (`tools/<name> --help`
 says what each one does and runs nothing):
 
 | Command | Use |
 |---|---|
-| `rtk proxy tools/build` | Check the declared scripts and precompile |
-| `rtk proxy tools/gate` or `rtk proxy tools/check` | Fast gate; add `--full` for release verification |
-| `rtk proxy tools/lint` / `tools/test` | Static feedback / the test suite |
-| `rtk proxy tools/snapshot [message]` | Local checkpoint without gate/push |
-| `rtk proxy tools/commit [--full] <message>` | Requested gated local commit |
-| `rtk proxy tools/bump [major\|minor\|patch]` | Requested version bump and verified push |
-| `rtk proxy tools/bump --resume` | Resume an inspected failed push without bumping again |
-| `rtk proxy tools/release [--no-install] <message>` | Requested release: commit, bump, push, install to declared targets unless `--no-install`; never registers |
-| `rtk proxy tools/publish [release notes]` | Registration in General; see below |
+| `tools/build` | Check the declared scripts and precompile |
+| `tools/gate` or `tools/check` | Fast gate; add `--full` for release verification |
+| `tools/lint` / `tools/test` | Static feedback / the test suite |
+| `tools/snapshot [message]` | Local checkpoint without gate/push |
+| `tools/commit [--full] <message>` | Requested gated local commit |
+| `tools/bump [major\|minor\|patch]` | Requested version bump and verified push |
+| `tools/bump --resume` | Resume an inspected failed push without bumping again |
+| `tools/release [--no-install] <message>` | Requested release: commit, bump, push, install to declared targets unless `--no-install`; never registers |
+| `tools/publish [release notes]` | Registration in General; see below |
 
 **Publishing is rare and needs an explicit request.** A release pushes a new version
 and is routine once asked for; it does not register the package. `tools/publish`

@@ -4,13 +4,13 @@ The engine and review-audit live in ~/prog/26/ruby/review_cycle and run from PAT
 
 | Command | Effect |
 |---|---|
-| `rtk proxy review-cycle --doctor` | Check host and configured sandbox prerequisites. |
-| `rtk proxy review-cycle --setup` | Requested onboarding: configure local bws profiles/tools and project review files. |
-| `rtk proxy review-cycle --no-push` | Requested audit/remediation with local commits, gate/build, and differential verification. |
-| `rtk proxy review-cycle --loop --no-push` | Bounded loop across lenses; default maximum seven cycles. |
-| `rtk proxy review-cycle --push` | Authorized upstream publication with remote SHA verification. |
-| `rtk proxy review-cycle --status` | Inspect rotation and history. |
-| `rtk proxy review-cycle --dry-run --no-push` | Audit/report without remediation or commits; writes reports/logs and runs pre-flight checks. |
+| `review-cycle --doctor` | Check host and configured sandbox prerequisites. |
+| `review-cycle --setup` | Requested onboarding: configure local bws profiles/tools and project review files. |
+| `review-cycle --no-push` | Requested audit/remediation with local commits, gate/build, and differential verification. |
+| `review-cycle --loop --no-push` | Bounded loop across lenses; default maximum seven cycles. |
+| `review-cycle --push` | Authorized upstream publication with remote SHA verification. |
+| `review-cycle --status` | Inspect rotation and history. |
+| `review-cycle --dry-run --no-push` | Audit/report without remediation or commits; writes reports/logs and runs pre-flight checks. |
 
 Declare executable tools/gate and tools/build. Adopt all language helpers, entry points, and settings. The canonical gate owns analyzers, tests, and one build; tools/check delegates to it. Build validates repository artifacts and never installs or changes Git. Compiler/dependency caches may be external. Custom gates need a checked separate build unless gate_includes_build:true declares they include it.
 

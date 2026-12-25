@@ -6,7 +6,7 @@
 #
 # Environment auditor and installer for Ruby development tooling:
 # - Ruby Gems: rubocop, ruby-lsp, bundler-audit, flay, rainbow, minitest
-# - System & CLI Tools: ast-grep (sg), repomix, rtk
+# - System & CLI Tools: ast-grep (sg), repomix
 # - PATH validation for user gem and local binary directories
 # ==============================================================================
 
@@ -97,8 +97,7 @@ module RubyDevInstaller
 
   CLI_TOOLS = [
     { cmd: 'sg', name: 'ast-grep', desc: 'AST code search and structural refactoring' },
-    { cmd: 'repomix', name: 'repomix', desc: 'Repository context bundler for LLMs' },
-    { cmd: 'rtk', name: 'rtk', desc: 'CLI token compression proxy' }
+    { cmd: 'repomix', name: 'repomix', desc: 'Repository context bundler for LLMs' }
   ].freeze
 
   def self.verify_and_install_gems?(check_only: false, verbose: false)

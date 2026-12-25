@@ -96,16 +96,16 @@ they do not migrate an existing repository or change its authorization policy.
 ## Commands and Failures
 
 ```bash
-rtk proxy tools/build
-rtk proxy tools/lint
-rtk proxy tools/check                  # fast checks and tests, then build
-rtk proxy tools/gate --full             # additionally race, vulnerability, deep checks
-rtk proxy tools/snapshot "chore: checkpoint"
-rtk proxy tools/commit 'fix: literal message'  # local commit; no push
-rtk proxy tools/commit --full 'fix: reviewed change'
-rtk proxy tools/bump                   # full verification, bump, commit, verified push
-rtk proxy tools/release 'fix: release'  # fast commit gate, one full bump gate, install
-rtk proxy tools/install                # separate, explicitly authorized operation
+tools/build
+tools/lint
+tools/check                  # fast checks and tests, then build
+tools/gate --full             # additionally race, vulnerability, deep checks
+tools/snapshot "chore: checkpoint"
+tools/commit 'fix: literal message'  # local commit; no push
+tools/commit --full 'fix: reviewed change'
+tools/bump                   # full verification, bump, commit, verified push
+tools/release 'fix: release'  # fast commit gate, one full bump gate, install
+tools/install                # separate, explicitly authorized operation
 ```
 
 Gates check formatting rather than modifying sources. Fast checking runs module
@@ -145,7 +145,7 @@ It does not force, pull, rebase, tag, or install. Local changes and a pending-re
 If push or remote verification fails, inspect the commit and retry:
 
 ```bash
-rtk proxy tools/bump --resume
+tools/bump --resume
 ```
 
 Resume never increments the version. If failure occurred before a release commit,
@@ -167,9 +167,9 @@ entry point for commit messages containing shell metacharacters.
 ## Template Acceptance Tests
 
 ```bash
-rtk proxy ruby -I go/test -e 'Dir.glob("go/test/*_test.rb").sort.each { |path| require_relative path }'
-rtk proxy ruby/bin/ruby-audit --strict --include-tests go/templates go/test go/bin/go-install-tools
-rtk proxy ruby/bin/ruby-static-analysis --strict go/templates go/test go/bin/go-install-tools
+ruby -I go/test -e 'Dir.glob("go/test/*_test.rb").sort.each { |path| require_relative path }'
+ruby/bin/ruby-audit --strict --include-tests go/templates go/test go/bin/go-install-tools
+ruby/bin/ruby-static-analysis --strict go/templates go/test go/bin/go-install-tools
 ```
 
 Tests require Ruby with minitest, Git, Make, and Go 1.26+ for the real fixture.

@@ -55,10 +55,10 @@ Install the engine, auditor, host dependencies, and project analyzers as separat
 After adopting language tooling, copy and adapt the configuration only if none exists:
 
 ```bash
-rtk proxy cp ~/prog/standards/workflow/templates/review_cycle.json tools/review_cycle.json
-rtk proxy review-cycle --setup
-rtk proxy review-cycle --doctor
-rtk proxy tools/gate
+cp ~/prog/standards/workflow/templates/review_cycle.json tools/review_cycle.json
+review-cycle --setup
+review-cycle --doctor
+tools/gate
 ```
 
 Setup requires executable tools/build and a resolvable gate before configuring bws, and points missing-tooling errors to complete language adoption instructions. It configures local bws profiles/tool mounts, runs the doctor, creates missing config, adds ignore entries, and refreshes the recognized `## Autonomous review cycle` agent section from the standards snippet. Other agent sections and existing configuration are preserved. Custom review sections receive a reconciliation notice. Ruby projects receive .ruby-version when absent.
@@ -70,13 +70,13 @@ Doctor checks Ruby, Git/repository context, bws, the runner, auditor, and config
 ## Running and publishing
 
 ```bash
-rtk proxy review-cycle                     # local commits by default
-rtk proxy review-cycle --no-push           # override push-enabled config
-rtk proxy review-cycle --loop --no-push    # bounded multi-lens loop
-rtk proxy review-cycle --status
-rtk proxy review-cycle --dry-run --no-push # audit/report; pre-flight gate still runs
+review-cycle                     # local commits by default
+review-cycle --no-push           # override push-enabled config
+review-cycle --loop --no-push    # bounded multi-lens loop
+review-cycle --status
+review-cycle --dry-run --no-push # audit/report; pre-flight gate still runs
 # When publication is authorized:
-rtk proxy review-cycle --push
+review-cycle --push
 ```
 
 Review may checkpoint tracked edits, commit reports, squash-merge fixes, archive artifacts, and update state. Dry runs invoke the auditor, create logs/ignore files and defect reports, and run the pre-flight gate unless skipped. They skip checkpointing, remediation, state advancement, commits, and pushes. They are not read-only.

@@ -8,11 +8,11 @@ Use the exact command forms when applicable:
 
 | Command | Use |
 |---|---|
-| `rtk proxy java-audit --strict` | Depth, decision points, method/file size, idiom and trap audit |
-| `rtk proxy java-static-analysis [directory]` | Checkstyle, PMD and osv-scanner (default) |
-| `rtk proxy java-static-analysis --spotbugs` | SpotBugs on compiled classes (after the build) |
-| `rtk proxy java-static-analysis --format` | google-java-format check; changes nothing |
-| `rtk proxy ./gradlew build` | Compile, test and assemble through the Gradle wrapper |
+| `java-audit --strict` | Depth, decision points, method/file size, idiom and trap audit |
+| `java-static-analysis [directory]` | Checkstyle, PMD and osv-scanner (default) |
+| `java-static-analysis --spotbugs` | SpotBugs on compiled classes (after the build) |
+| `java-static-analysis --format` | google-java-format check; changes nothing |
+| `./gradlew build` | Compile, test and assemble through the Gradle wrapper |
 
 Lifecycle scripts (`tools/build`, `tools/gate`, `tools/commit`, ...) are not yet
 provided for Java; when a project adds them, the general rows of the other

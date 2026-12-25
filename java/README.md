@@ -48,6 +48,6 @@ Run them by absolute path or explicitly authorize symlink installation into `~/b
 `../test/java_audit_test.rb` exercises `java-audit` and its metrics helper on small Java fixtures (needs a JDK 21+ on `PATH`; skipped otherwise). `../test/java_static_analysis_test.rb` exercises `java-static-analysis` and `java-install-tools` with stub analyzers; it downloads and installs nothing.
 
 ```bash
-rtk proxy ruby test/java_audit_test.rb
-rtk proxy ruby test/java_static_analysis_test.rb
+ruby test/java_audit_test.rb
+ruby test/java_static_analysis_test.rb
 ```
