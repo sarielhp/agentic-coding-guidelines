@@ -100,11 +100,14 @@ module Tooling
     out
   end
 
-  def script(name, *)
+  # The arguments are named, not forwarded with a bare `*`: Ruby 3.1 cannot
+  # parse that, and RuboCop asks for it where they are only passed on.
+  def script(name, *args)
     path = File.join(Dir.pwd, 'tools', name)
     raise "required entry point missing or not executable: tools/#{name}" unless File.file?(path) && File.executable?(path)
 
-    run(path, *)
+    command = [path, *args]
+    run(*command)
   end
 
   def contained_path(path)

@@ -58,10 +58,12 @@ module Language
     (%w[cargo rust-audit] + (full ? FULL_TOOLS : [])).each { |tool| Tooling.executable(tool) }
   end
 
-  def cargo(operation, *, locked: true)
+  # `args` is named because Ruby 3.1 cannot parse a bare `*` (see Tooling.script).
+  def cargo(operation, *args, locked: true)
     flags = ['--offline', '--target-dir', Tooling.contained_path(ToolSettings::TARGET_DIR)]
     flags << '--locked' if locked
-    Tooling.run(Tooling.executable('cargo'), operation, *flags, *ToolSettings::BUILD_ARGS, *)
+    command = [operation, *flags, *ToolSettings::BUILD_ARGS, *args]
+    Tooling.run(Tooling.executable('cargo'), *command)
   end
 
   def artifacts
