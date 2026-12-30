@@ -274,6 +274,45 @@ def test_release_from_clean_tree_skips_commit
     assert_match(/already up to date/, succeeds('install'))
   end
 
+  def test_install_script_via_install_bin_tolerates_normalized_mode
+    bin_dir = File.join(@tmp, 'arch_bin_script')
+    FileUtils.mkdir_p(bin_dir)
+    File.write(File.join(bin_dir, '_arch_exec'), "#!/usr/bin/env ruby\n")
+    File.chmod(0o555, File.join(bin_dir, '_arch_exec'))
+    install_bin = File.join(bin_dir, 'install_bin')
+    File.write(install_bin, <<~RUBY)
+      #!#{RbConfig.ruby}
+      require 'fileutils'
+      require 'optparse'
+      opts = {}
+      parser = OptionParser.new do |o|
+        o.on('--dir D') { |v| opts[:dir] = v }
+        o.on('--name N') { |v| opts[:name] = v }
+      end
+      parser.parse!
+      dest = File.join(opts[:dir], opts[:name])
+      FileUtils.cp(ARGV.fetch(0), dest)
+      File.chmod(0o755, dest)
+    RUBY
+    File.chmod(0o755, install_bin)
+    orig_build = File.join(@repo, 'tools/build_orig')
+    build_script = File.join(@repo, 'tools/build')
+    File.rename(build_script, orig_build)
+    File.write(build_script, <<~RUBY)
+      #!#{RbConfig.ruby}
+      exit 1 unless system([#{orig_build.inspect}, #{orig_build.inspect}])
+      File.chmod(0o775, #{File.join(@repo, 'bin/app').inspect})
+    RUBY
+    File.chmod(0o755, build_script)
+    target = File.join(bin_dir, 'app')
+    setting('INSTALL_TARGETS', "{ 'bin/app' => #{target.inspect} }.freeze")
+    succeeds('install')
+    refute File.symlink?(target)
+    assert File.executable?(target)
+    assert_equal 0o755, File.stat(target).mode & 0o777
+    assert_match(/already up to date/, succeeds('install'))
+  end
+
   def test_help_runs_nothing_and_option_like_messages_are_refused
     write('change.txt', 'pending')
     state = [command('rev-parse', 'HEAD'), command('status', '--porcelain')]

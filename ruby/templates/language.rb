@@ -43,7 +43,7 @@ module Language
     return false unless File.file?(path)
     return true if %w[.rb .gemspec].include?(File.extname(path)) || File.basename(path) == 'Rakefile'
 
-    File.open(path, &:gets).to_s.match?(/\A#!.*ruby/)
+    File.open(path, 'rb') { |file| file.gets("\n", 256) }.to_s.match?(/\A#!.*ruby/n)
   end
 
   def source_files

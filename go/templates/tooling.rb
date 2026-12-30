@@ -44,7 +44,7 @@ module Tooling
     Dir.glob('tools/*').select do |path|
       next false if path == 'tools/settings.rb'
 
-      File.file?(path) && (path.end_with?('.rb') || File.open(path, &:gets).to_s.match?(/\A#!.*ruby/))
+      File.file?(path) && (path.end_with?('.rb') || File.open(path, 'rb') { |file| file.gets("\n", 256) }.to_s.match?(/\A#!.*ruby/n))
     end
   end
 
@@ -525,7 +525,8 @@ module Tooling
     actual = arch_installed_path(destination)
     raise "installed artifact mismatch: #{destination}" unless Digest::SHA256.file(built) == Digest::SHA256.file(actual)
 
-    mode_ok = actual == destination ? File.stat(built).mode == File.stat(actual).mode : File.executable?(actual)
+    exact_mode = actual == destination && bin_installer_for(destination).nil?
+    mode_ok = exact_mode ? File.stat(built).mode == File.stat(actual).mode : File.executable?(actual)
     raise "installed permissions mismatch: #{destination}" unless mode_ok
   end
 
@@ -558,8 +559,10 @@ module Tooling
     actual = arch_installed_path(destination)
     return false unless File.file?(actual) && Digest::SHA256.file(built) == Digest::SHA256.file(actual)
     return File.executable?(actual) unless actual == destination
+    return false if File.symlink?(destination)
+    return File.executable?(actual) if bin_installer_for(destination)
 
-    !File.symlink?(destination) && File.stat(built).mode == File.stat(actual).mode
+    File.stat(built).mode == File.stat(actual).mode
   end
 
   # Copies built beside destination and renames it into place, so a running

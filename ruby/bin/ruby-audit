@@ -217,11 +217,11 @@ module RubyCodeAuditor
 
   def self.ruby_executable?(path)
     first_line = begin
-      File.open(path, &:gets)
+      File.open(path, 'rb') { |file| file.gets("\n", 256) }
     rescue StandardError
       nil
     end
-    first_line&.start_with?('#!/usr/bin/env ruby') || first_line&.start_with?('#!/usr/bin/ruby')
+    first_line&.start_with?('#!/usr/bin/env ruby'.b, '#!/usr/bin/ruby'.b)
   end
 
   def self.test_file?(path)

@@ -13,7 +13,7 @@ class TmpPolicyTest < Minitest::Test
   ROOT = File.expand_path('..', __dir__)
 
   def ruby_program?(path)
-    File.file?(path) && (path.end_with?('.rb') || File.open(path, &:gets).to_s.match?(/\A#!.*ruby/))
+    File.file?(path) && (path.end_with?('.rb') || File.open(path, 'rb') { |file| file.gets("\n", 256) }.to_s.match?(/\A#!.*ruby/n))
   end
 
   def programs

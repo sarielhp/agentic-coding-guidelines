@@ -171,6 +171,11 @@ class RubyLanguageTest < ToolingFixture
     setting('ARTIFACTS', "['bin/broken'].freeze")
     assert_match(/syntax check failed/, fails('build'))
   end
+
+  def test_binary_root_file_named_after_repo_is_ignored
+    File.binwrite(File.join(@repo, File.basename(@repo)), "\x7fELF\x02\x01\xff\xfe\x00".b)
+    succeeds('build')
+  end
 end
 
 class JuliaLanguageTest < ToolingFixture

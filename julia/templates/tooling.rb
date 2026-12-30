@@ -37,7 +37,7 @@ module Tooling
     Dir.glob('tools/*').select do |path|
       next false if path == 'tools/settings.rb'
 
-      File.file?(path) && (path.end_with?('.rb') || File.open(path, &:gets).to_s.match?(/\A#!.*ruby/))
+      File.file?(path) && (path.end_with?('.rb') || File.open(path, 'rb') { |file| file.gets("\n", 256) }.to_s.match?(/\A#!.*ruby/n))
     end
   end
 
@@ -418,8 +418,10 @@ module Tooling
     actual = arch_installed_path(destination)
     return false unless File.file?(actual) && Digest::SHA256.file(built) == Digest::SHA256.file(actual)
     return File.executable?(actual) unless actual == destination
+    return false if File.symlink?(destination)
+    return File.executable?(actual) if bin_installer_for(destination)
 
-    !File.symlink?(destination) && File.stat(built).mode == File.stat(actual).mode
+    File.stat(built).mode == File.stat(actual).mode
   end
 
   def install_via_bin_installer(installer, built, destination)
@@ -468,16 +470,17 @@ module Tooling
       FileUtils.ln_s(built, destination)
       raise "installed link mismatch: #{destination}" unless File.realpath(destination) == built
     end
+    installer = link ? nil : bin_installer_for(destination)
     unless link
       return puts("#{destination} is already up to date") if installed?(built, destination)
 
-      installer = bin_installer_for(destination)
       installer ? install_via_bin_installer(installer, built, destination) : replace_file(built, destination)
     end
     actual = link ? destination : arch_installed_path(destination)
     raise "installed artifact mismatch: #{destination}" unless expected == Digest::SHA256.file(actual).hexdigest
 
-    mode_ok = actual == destination ? File.stat(built).mode == File.stat(actual).mode : File.executable?(actual)
+    exact_mode = actual == destination && installer.nil?
+    mode_ok = exact_mode ? File.stat(built).mode == File.stat(actual).mode : File.executable?(actual)
     raise "installed permissions mismatch: #{destination}" unless mode_ok
   end
 
