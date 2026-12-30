@@ -16,6 +16,13 @@ from writing defaults and project-specific build/layout settings. It imposes no
 sentence-length quotas, theorem counts, compulsory pseudocode package, or
 automatic readability score.
 
+The [December 2026 decisions](CONVENTIONS-REVIEW.md) incorporate guidance
+from the LaTeX skills on attribution, reading order, bounds, notation,
+tables and accessibility. The skills keep their own working guides so
+readers can use them without a checkout of this repository. When a shared
+convention changes, compare the corresponding skill guidance and preserve
+any instructions specific to its task.
+
 ## Standard tooling and workflows
 
 The LaTeX standard is fully self-contained in this repository. All execution tools,
@@ -62,7 +69,10 @@ Starter manuscript sources and templates are maintained in [templates/](template
 - [templates/AGENTS_SNIPPET.md](templates/AGENTS_SNIPPET.md): Instructions snippet for adopting projects.
 
 ### Mathematical Figure Workflow
-For mathematical figures, follow Section 7 using the `draw-figures` workflow (generating matching vector PDF, editable Ipe, and reproducible Julia source).
+For mathematical figures, follow Section 7 using the `draw-figures` workflow.
+Deliver matching vector PDF, editable Ipe and reproducible Julia source.
+For informative figures include text alternatives and check them in the
+distributed document.
 
 In particular, run the layout normalizer (`tools/latex_fix_layout`), reindent revised manuscript
 sources with `tools/latex_indent`, and run the convention checker (`tools/latex_check_conventions`).

@@ -20,6 +20,26 @@ defaults. Explicit user and project instructions take precedence.
   purported clarification changes an assumption or guarantee, identify it as a
   mathematical change and check the affected uses.
 
+**Contributions and credit.** Credit each borrowed result, construction or
+proof idea where it enters the argument. Check the precise variant against
+the original work. A textbook suffices for a standard fact. Say which part
+carries over, what the earlier method leaves open and what the new step
+achieves. If the result is known and the proof is new, claim the proof.
+For a direct consequence, give the substitution.
+
+Before claiming priority, check the closest earlier and subsequent work,
+including older terminology. Record the supporting passage and locator in
+review notes. If priority remains uncertain, describe the verified comparison
+and flag what remains open. Distinguish a question left by this argument
+from an established open problem.
+
+Compare bounds under the same model, parameter ranges and assumptions.
+Identify which parameters are fixed and which may affect hidden constants.
+Support a claim of tightness with a matching lower bound in the stated
+regime. Check the abstract, introduction, tables and captions against the
+formal results, including endpoints and the quantity covered by each
+probability guarantee.
+
 ## 2. Describe algorithms at a useful abstraction level
 
 Prefer the following progression. These are parts of the exposition, not four
@@ -64,7 +84,41 @@ In particular, distinguish building a parent using completed children from
 querying a completed parent. Avoid informal references to an oracle whose
 construction depends on the operation currently being explained.
 
+Trace an arbitrary iteration with the proof covered. Check the branch at
+equality, how ties and leftover objects are handled, and what each branch
+returns. If the algorithm computes an optimum value but promises an object,
+explain how to recover it and charge the time and space for doing so.
+Give the contract of a deferred subroutine before calling it. The caller
+must work for every answer the contract permits.
+
+For dynamic bounds, specify whether size means initial, current or maximum
+size. For online choices, say what is known when a decision becomes final.
+For randomized algorithms, identify the random choices, conditioning,
+dependencies and retries. Explain how local costs and failure probabilities
+give the guarantee for the entire run.
+
+**Simplifying bounds.** Cover small cases before simplifying the general
+formula. Recheck recursive calls and updates that cross a threshold. An
+assumption about the original input need not hold for a subproblem.
+For asymptotic costs, when useful, state once that
+`\log x = \log_2\max\{2,x\}` for `x\ge 0`. Leave the LaTeX command unchanged.
+Use ordinary logarithms with explicit bases for identities, differences,
+probabilities and exact counts. Show dependence on a variable base.
+
 ## 3. Organize for a reader who has not followed the research
+
+For research papers, prefer a short, self-contained, one-paragraph abstract
+and a proof-free first section titled “Introduction.” Explain the problem
+in words, the obstacle, the gain over earlier work and the idea behind it.
+Give an accurate informal preview with typed links to the full results.
+Mark simplified regimes or weaker bounds where they first appear. Put
+proof sketches and formal statements in the body.
+
+Read from Section 2 with the abstract and introduction set aside. The body
+should supply the problem, conventions, assumptions and prior results it
+uses. A forward reference can defer a proof or implementation. Give the
+reader the meaning and purpose of an object when it first matters, including
+in captions, tables and pseudocode.
 
 - Give the problem, main result, and algorithm's broad structure early. For a
   long construction, provide a compact overview with references to its stages.
@@ -84,6 +138,26 @@ construction depends on the operation currently being explained.
 - Use an example when it exposes a difficult distinction. Reuse it when helpful,
   and ensure it exercises the feature being explained. Its role is explanatory;
   it does not replace a general argument.
+- When a special case exposes the main idea, explain what it removes and
+  where the general case first needs a new argument. Identify what changes
+  in the invariant, cost or guarantee. Give a clear place to resume after
+  a lengthy technical extension. Keep prerequisites on the main reading path.
+- Group prior work by what each method achieves. When guarantees are easy
+  to confuse, put a comparison table near the first discussion, once the
+  reader knows its parameters. Identify the sources and the new results.
+
+**Navigation defaults for papers.** Prefer plain page numbers. Below 80
+typeset pages, omit the table of contents while retaining PDF bookmarks.
+Count appendices and references and exclude the contents itself. At 80
+pages or more, keep the author's choice.
+
+For papers over 40 typeset pages, excluding references and the notation
+appendix itself, prefer a final notation appendix. Consider one for shorter
+papers with dense notation. Link it from the introduction and from the
+contents if present. Group recurring and important symbols by topic under
+**Notation**, **Meaning** and **Defined in**. Give each meaning its scope
+and a visible, clickable, typed reference to the defining passage. Omit
+calculation-local variables and keep definitions in the text.
 
 ## 4. Definitions, notation, and proofs
 
@@ -125,6 +199,11 @@ construction depends on the operation currently being explained.
   crowd—other symbols used locally (for example, avoid introducing `T` right
   next to a local coordinate `t`, or overloading one letter such as `S` across
   several nearby roles).
+- Choose letters that suggest their roles. Distinguish an object from its
+  value, such as a nearest point from its distance. Keep argument order
+  fixed. Introduce shorthand alongside the full expression and state its
+  scope. Before merging two spellings, check the domains, units and macro
+  expansions. Follow each rename through proofs, code, tables and artwork.
 - **Every theorem must be self-contained.** Read every theorem, corollary,
   and cross-referenced lemma in isolation. It must identify the input,
   assumptions, parameters and their ranges, and the precise guarantee, and
@@ -139,6 +218,10 @@ construction depends on the operation currently being explained.
   local helper lemmas within a subsection may inherit the subsection's
   standing setup instead of repeating boilerplate, provided every hypothesis
   that changes or narrows the scope is stated explicitly.
+- Make the task and material restrictions clear even with the links hidden.
+  Distinguish variants such as “at most” and “exactly.” For a constructive
+  result, identify the procedure that attains the bound. Read neighboring
+  statements together to catch repetition and unintended differences.
 - **Place each theorem immediately before its proof.** Put motivation,
   constructions, and supporting lemmas before the statement. Apply the same
   rule to other statements proved in the paper. No prose, figure, or table
@@ -181,6 +264,15 @@ construction depends on the operation currently being explained.
   introduce cases merely to fit a template.
 - Use words to connect formulas and identify what an inequality or recurrence
   is counting. Long calculations should have an intelligible prose argument.
+- For “without loss of generality,” give the transformation, what it
+  preserves and how to recover the omitted cases. For “similarly,” point to
+  the earlier step, give the substitution and check the changed hypothesis.
+  Spell out the degeneracies excluded by general position. Justify any
+  extension to ties, exact optima and witnesses covered by the claim.
+- Check both directions of an equivalence and the coverage of the cases.
+  In a charging argument, identify what pays and how often. Compare the
+  last inference with the statement. A bound per iteration still needs a
+  sum if the theorem promises a total.
 
 ## 5. Prose and illustrations
 
@@ -219,6 +311,27 @@ passages for flow. Avoid unexplained jargon, long noun clusters, and references
 such as "the above argument" when several arguments could be meant. Do not
 enforce a sentence-length quota or automatically replace grammatical phrases.
 
+Read each instruction through the end of its sentence, including any
+display. Use the text so far to identify the input, the objects affected,
+the result and the purpose of the operation. An earlier convention or a shared
+goal may suffice. If two antecedents fit, name the intended one. For
+example, “Replace each closed halfplane in the family by its open
+complement” specifies both the object and the scope of “Take open
+complements.” Read the paragraph again for flow. Keep a condition close
+to its consequence and preserve quantifier order when splitting a sentence.
+
+**Tables.** Put decisive qualifications such as the model, output and
+expected or worst-case cost in the row or heading. Define symbols nearby.
+Move table footnotes into adjacent prose identifying the relevant rows.
+Put numbered captions below tables and repeat column headings on each
+continuation page. Let the first column wrap. Split a crowded table before
+shrinking the type.
+
+For comparison tables, prefer `tabularray` with shared styling in `prefix.tex`.
+Use a dark header with bold white text, one pale blue for group headings
+and light alternating rows restarting within each group. Preserve grouping
+in grayscale through typography and spacing. Avoid dense grids.
+
 Use each figure to convey a specific point, such as why two cases differ.
 Labels and orientations should match the text. Captions should say what the
 reader should notice. After scaling, figure labels should be approximately
@@ -226,6 +339,12 @@ the same size as the surrounding body text. Check the figure in the compiled
 paper as specified in Section 8.
 Retain editable sources, and do not rely on color alone to distinguish essential
 objects.
+
+Check the drawing against the hypotheses and mark schematic distortions.
+Hold scale, orientation and visual conventions fixed across panels when
+comparing a single change. Mark the decisive witness or relation. Use the
+caption to identify panels and visual cues. Give the argument in the text
+and cite the panel at the step it explains.
 
 ## 6. Required LaTeX mechanics
 
@@ -268,6 +387,15 @@ label identities. Follow explicit project build and page-layout instructions.
   environments (`compactenumA`/`a`/`i`, `compactitem`), and `\Term` or
   complexity-class macros (`\NP`, `\NPHard`, `\NPComplete`, `\coNP`,
   `\POLYT`).
+- **Notation defaults.** Define recurring nontrivial notation and accented
+  surnames once in `prefix.tex`. Keep simple letters literal. Prefer `\Re` for
+  `\mathbb{R}`, reserving a distinct command for the real-part operator, `\eps` for
+  `\varepsilon` and `\tfrac{1}{\eps}` for its reciprocal. Distinguish
+  `\cardin` from `\abs`. Define any missing helpers before use.
+  For sets given by a condition, prefer `\Set{element}{condition}` from
+  the starter prefix, with a vertical bar for “such that.” Preserve
+  `\colon` in function types and distinguish divisibility and absolute
+  value from set separators. Check nested set builders by hand.
 - Use BibLaTeX with Biber, `\addbibresource`, and `\printbibliography`.
   Do not mix in BibTeX commands. Check bibliographic facts against
   sources rather than trusting inherited entries.
@@ -285,20 +413,35 @@ label identities. Follow explicit project build and page-layout instructions.
   `\defref`/`\lemref`/`\thmref` when the prose refers directly to the
   numbered statement (e.g., “by `\lemref{rows}`”). Define in `prefix.tex`
   only the `*refY` variants actually used in the paper.
+- Let each typed helper supply the object name once. Leave a space before
+  a part or panel, as in `\lemref{packing} (i)`. Avoid hard-coded condition
+  and pseudocode line numbers. Generate any necessary restatement from the
+  same source. Supply readable bookmark text for math in headings.
 - Put a typed label on its own line. In a labeled environment, put it first,
   followed by a line containing only `%`, with the label line ending in `%`.
   The exception is captioned floats (`figure`, `figure*`, `table`, `table*`),
   where the standard `\caption{...}` sets the float number and `\figlab{...}`
   (or `\tablab{...}`) goes immediately after `\caption{...}` on its own line.
 - Use `\emphi{...}` for a term being defined and reused, as required in Section 4;
-  use ordinary emphasis for ordinary emphasis. If naming a work with three or
-  more authors in prose, use `FirstAuthor \etal \cite{key}`.
+  use ordinary emphasis for ordinary emphasis.
+- **Named citations.** In prose and captions, give the sole surname,
+  both surnames in publication order, or `FirstAuthor \etal \cite{key}` for
+  three or more authors. Verify the author list and preserve name particles,
+  group authors, citation keys and relevant locators. Associate each work
+  in a grouped citation with the right authors. Check commands such as
+  `\textcite` before adding names to avoid printing them twice. This
+  convention leaves bibliography author lists unchanged.
 - Use `\[ ... \]` for unnumbered displays and an appropriate numbered
   environment for numbered equations. Put math delimiters on separate source
   lines (as formatted by `tools/latex_fix_layout`). `\begin{math} ... \end{math}` is inline
   math, even when its source spans lines; never use a formatting pass to change
   an inline formula into a display or vice versa unintentionally. Preserve short
   inline `$...$`; replace `$$...$$` with display delimiters.
+- Keep standalone or multiline inline formulas in `\begin{math}` and
+  `\end{math}`. Set named operators upright. Punctuate a display as part
+  of its sentence. When repairing overflow, break long chains at relations
+  or operators and keep the intended equation number and label together.
+  Check for forced breaks before changing the words of an underfull line.
 - Put figure assets under `figs/`, retain editable sources, and include separate
   PDFs for vector figures. Preserve existing editable TikZ sources. For
   mathematical figure work under `draw-figures`, follow Section 7.
@@ -337,6 +480,14 @@ skill and each figure's generator. The stable requirements are:
 - Use actual mathematical labels and a self-contained figure macro preamble.
   Follow the skill's palette, contrast, arrowhead-clearance, and label conventions;
   inspect geometry and typography at the final inclusion size.
+- For each informative figure, provide a concise text alternative that
+  conveys the key relationship in the document language. Save it alongside
+  the artwork as `<name>.alt.txt`. Supply a longer description or point to
+  the precise passage when needed. Integrate the alternative into the
+  document for each use, accounting for different crops or panels.
+  Verify its presence and reading order in each distributed
+  format. Report unsupported or untested formats. Only visible text counts
+  toward the prose budget.
 - For standalone figures, keep captions, subcaptions, and figure-specific
   explanatory prose within six combined typeset lines, aiming below four.
   Count rendered lines, not source newlines. Worked examples tied to a figure
@@ -366,6 +517,18 @@ Full textual coverage does not require full visual coverage. Do not routinely
 convert the whole paper to images or send every page to a vision model for a
 prose revision.
 
+For a substantive revision, read the requested scope in order and record
+the first point where a reader must guess. Revisit that point after the
+edit. Also enter at a main theorem and a later technical section. Follow
+their links and check whether a short reminder would save a search.
+
+When reviewing mathematics, compare altered claims side by side with the
+originals, including quantifiers, constants, ranges and conditioning. Test
+equality, small inputs and degeneracies. Recompute examples from their
+inputs. Trace corrections to dependent results and summaries. Distinguish
+a missing justification from a counterexample to the statement. Verify a
+numerical counterexample exactly before relying on it.
+
 **Screen the compiled document, then inspect selected regions.** Use compiler
 diagnostics, reference checks, and available structured PDF information to locate
 problems. Text positions, fonts, sizes, and colors can be inspected directly with
@@ -383,6 +546,17 @@ Select visual checks according to the change and the diagnostic results:
   proof environment supports it.
 - Inspect each new or modified figure, including its labels and caption at the
   final inclusion size. The figure-specific requirements in Section 7 remain.
+- Compare affected tables with their source results, including units,
+  qualifications, captions and links. For a whole-paper cleanup check every
+  table, including unnumbered ones and appendices. Recheck page thresholds
+  after layout changes and follow each notation-table link to its definition.
+- Check for missing glyphs, unresolved placeholders and visible overflow,
+  even when the reported excess is small. Follow affected references in
+  the PDF to check both the printed number and the destination.
+- When producing a tagged PDF, inspect heading order, table header
+  associations, formula structure and figure descriptions in the output.
+  Check that the reading order conveys the intended relationships.
+  A successful automated check alone cannot establish accessibility.
 - Inspect regions implicated by unresolved diagnostics or ambiguous extraction,
   and changed dense equations, tables, or pseudocode when their layout needs
   visual judgment. Include enough surrounding text to assess the concern.

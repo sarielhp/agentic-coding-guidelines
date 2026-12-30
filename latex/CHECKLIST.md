@@ -10,6 +10,16 @@ Report unavailable tools or blocked checks as incomplete, not as passes.
   detail. Referenced structures are available when used. The procedure can
   be followed independently of its analysis. The assumptions needed for
   execution, correctness, and resource bounds are clear.
+- [ ] **Algorithm details.** Trace a branch at equality and a complete
+  return path. Account for recovering a promised witness, changes in input
+  size, conditioning, retries and the cost or failure bound for the full run.
+- [ ] **Claims and credit.** Credit borrowed steps where used. Check novelty,
+  improvement and tightness claims against the relevant sources under the
+  same assumptions. Verify the named authors, citation keys and locators.
+  Record uncertain priority or unavailable evidence.
+- [ ] **Bounds.** Check hidden dependencies, endpoints, small cases and
+  recursive subproblems. Verify that simplified logarithms preserve the
+  promised bound. Compare summaries with the exact result.
 - [ ] **Choice of results:** the main statement brings out the strongest
   illuminating result. Consider a remark for a more technical refinement.
 - [ ] **Theorem statements:** read every theorem, corollary, and
@@ -23,6 +33,11 @@ Report unavailable tools or blocked checks as incomplete, not as passes.
   forbidden word reported by `latex_check_conventions`.
   Replace empty openings, rhetorical questions, and filler such as “we have
   that” with direct statements.
+- [ ] **Reading order.** Read the abstract on its own and the body without
+  the introduction. Follow previews to results. Check that each instruction
+  identifies the affected objects, scope, result and purpose when needed.
+- [ ] **Navigation.** Check the two page counts in Section 3 after layout.
+  For a notation appendix, check coverage, scopes and each definition link.
 - [ ] **Source layout.** Keep the whole paper in one main file and its
   macros in `prefix.tex`. These should be the only two `.tex` files.
   Only books, class notes and similar chapter-based works should split
@@ -58,6 +73,8 @@ Report unavailable tools or blocked checks as incomplete, not as passes.
   forms. The only exception is `\mathcal{A}` to denote an arrangement. When
   renaming symbols, verify that replacements do not collide with or visually
   crowd nearby notation.
+  Check shorthand, macro expansions and units across text, tables and figures.
+  Inspect set-builder separators by hand.
 - [ ] **Definition visibility:** defining occurrences of reused key concepts
   were read for meaning and checked for the `sariel.sty` version of `\emphi`,
   including its color, bold italics, and index hook. Compiled font/color data
@@ -71,6 +88,12 @@ Report unavailable tools or blocked checks as incomplete, not as passes.
   visually inspected at a readable size under Section 8 of `GUIDELINES.md`.
   Full-page images were used where page context mattered; a whole-paper image
   pass was not required merely because prose or pagination changed.
+- [ ] **Tables.** Compare entries with their stated results. Verify headings,
+  units, qualifications, captions and links at print size. Include every
+  table in a whole-paper cleanup.
+- [ ] **Accessibility.** Check informative figures' text alternatives in each
+  delivered format, including reused views. For tagged PDFs, inspect reading
+  order, heading hierarchy, formula structure and table headers. Record gaps.
 - [ ] **Figures, when changed:** generators ran; matching nonempty PDF/Ipe files
   and editable sources are present; every new or modified figure page was
   inspected. After scaling, label size approximately matches the body text.
@@ -85,6 +108,9 @@ Report unavailable tools or blocked checks as incomplete, not as passes.
   against the original and fixed any degradations (altered scope or dropped
   hypotheses, lost intuition, orphaned or premature symbols in prose,
   captions, or figure artwork, and float drift).
+- [ ] **Mathematical review, when in scope.** Check quantifiers, symmetry,
+  degeneracies, both directions of equivalences and the final inference.
+  Recompute examples and trace changed conclusions through later uses.
 - [ ] **Completion report:** distinguish document production, mathematical review,
   and experiments. Record automated checks, actual visual coverage, and outstanding
   concerns. Do not present sampled visual checks as a complete visual pass or

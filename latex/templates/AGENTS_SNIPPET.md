@@ -14,6 +14,9 @@ global settings automatically.
   only for long, complicated descriptions. Keep standard constructions concise.
 - Use the simpler word when it conveys the same meaning. Fix forbidden words
   reported by `latex_check_conventions`.
+- Credit borrowed ideas at the point of use. Name one or both authors, or
+  the first author followed by `\etal` for three or more. Check comparisons
+  against the exact assumptions and guarantees.
 - Keep a paper in one main file with macros in `prefix.tex`. Only books,
   class notes and similar works organized by chapter should split the text.
   Give each chapter its own directory and share the root `prefix.tex`.
@@ -25,7 +28,8 @@ global settings automatically.
   Use `\emphi{...}` when defining reused key concepts; ordinary `\emph{...}` is
   not sufficiently visible for this purpose.
 - Use `draw-figures` for mathematical figure work, including its Julia/Ipe/PDF
-  artifacts, regeneration, label, caption-budget, and inspection requirements.
+  artifacts, regeneration, labels, text alternatives, caption budget and
+  inspection requirements.
 - Follow the paper's recorded build command. Distinguish mechanical checks,
   mathematical review, and experiments in completion reports.
 - Use `CHECKLIST.md` before reporting completion, including semantic review of

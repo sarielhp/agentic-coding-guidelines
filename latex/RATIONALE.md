@@ -59,10 +59,26 @@ the tools in [`tools/`](README.md#standard-tooling-and-workflows) and templates 
 [`templates/`](templates/). The separation of mathematical scope from mechanical
 validation is an explicit design choice of this standard.
 
+**LaTeX skills, December 30, 2026.** The writing guide shared by
+`latex-rewrite-paper` and `latex-review-writing` supplies the introduction,
+attribution and proof guidance. `latex-improve-exposition` and the two
+reading skills contribute the tests for missing prerequisites, sentence
+completeness and reading a result in isolation. The two review skills
+contribute the citation, notation and mathematical checks. Table conventions,
+parameter ranges and layout repairs come from `latex-cleanup-source` and
+`latex-fix-warnings`. [The decision record](CONVENTIONS-REVIEW.md) explains
+how the standard reconciles their defaults.
+
+The notation appendix helps readers look up symbols. The contents helps
+them navigate a long document. A paper can benefit from the former well
+before it needs the latter. Each threshold uses its own page count so
+adding the relevant aid cannot by itself trigger its own recommendation.
+
 **Existing draw-figures skill.** The Julia/Ipe production workflow, matching
-editable/vector artifacts, mathematical labels, visual inspection, and combined
+editable/vector artifacts, mathematical labels, text alternatives, visual
+inspection and combined
 caption/prose budget come from the
-[figure skill](README.md#skill-workflows). Its mechanically
+[figure skill](README.md#mathematical-figure-workflow). Its mechanically
 specified requirements apply when figures are made; deciding whether a picture
 helps the argument remains an editorial judgment.
 

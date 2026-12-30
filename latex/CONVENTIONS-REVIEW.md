@@ -57,3 +57,20 @@ proofs, guidance on ordering, repetition, headings, and introductory prose
 remains flexible. Low-level LaTeX requirements apply independently. For
 example, a reused key term requires `\emphi` even in an inline definition.
 Build commands and page layouts remain project-specific.
+
+## December 30, 2026 — LaTeX skill comparison
+
+The following decisions supplement the October record. The scope of the
+requested work still governs which checks apply. A formatting request
+alone does not call for a proof review or a new literature search.
+
+| Topic | Treatment | Application |
+|---|---|---|
+| Claims and credit | Requirement | Attribute borrowed steps at the point of use. Compare guarantees under matching assumptions. Preserve useful verified locators. |
+| Algorithm and proof details | Precision requirement | State the information needed to justify choices, recover the promised output and bound the entire run. Check parameter endpoints and any excluded cases. |
+| Introduction and body | Writing default | Prefer a proof-free Introduction linked to precise results. The body should stand on its own. Keep formal statements immediately before their proofs. |
+| Navigation | Paper defaults | Prefer a notation appendix above 40 pages and omit contents below 80. Use the distinct page counts in [Section 3](GUIDELINES.md#3-organize-for-a-reader-who-has-not-followed-the-research). Link from the contents only if present. |
+| Named citations | Requirement | Give one surname, both surnames in order, or the first surname and `\etal` for three or more authors. Avoid duplicate names from citation commands. |
+| Notation and tables | Defaults | Prefer `\Set` with a vertical bar and consistent notation helpers. Keep comparison tables legible, with captions below and decisive qualifications visible. |
+| Figure descriptions | Requirement for informative figures in scope | Supply text alternatives, integrate them when preparing the document and check the distributed formats. Only visible descriptions count toward the existing prose budget. |
+| Review coverage | Scope dependent | Recheck affected claims, references and output. Inspect all tables for a whole-paper cleanup. Check document structure when producing tagged PDFs. |
