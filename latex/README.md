@@ -21,11 +21,29 @@ automatic readability score.
 The LaTeX standard is fully self-contained in this repository. All execution tools,
 configuration templates, and starter assets are provided locally:
 
+### Checking a manuscript
+
+Run `latex_check_conventions` in the manuscript directory. It checks the
+sources without changing them. Use the simpler word when it conveys the
+same meaning. For each [forbidden word](GUIDELINES.md#5-prose-and-illustrations)
+the checker prints the file, line and suggested replacement and exits
+with status 1. To add a word, list each spelling and its replacement in
+`FORBIDDEN_WORDS` in the checker.
+
+Keep the entire paper in one main file and the macros in `prefix.tex`.
+Only books, class notes and similar works organized by chapter should
+split the text. Give each chapter its own directory. The checker
+recognizes common book classes. For class notes or a custom book class,
+run `latex_check_conventions --chapters`. Layout warnings go to standard
+error and do not change the exit status. A full directory check recognizes
+`\chapter` in included sources. The checker reads literal `\input` and
+`\include` paths without expanding macros.
+
 ### Execution Tools (`tools/`)
 The standard tools are located in [tools/](tools/) and symlinked to `~/bin/`:
 - [tools/latex_fix_layout](tools/latex_fix_layout): Layout normalizer. Isolates math displays (`\[...\]`), multiline math (`\begin{math}...\end{math}`), and typed labels (`\lemlab{...}%`) on their own lines before formatting.
 - [tools/latex_indent](tools/latex_indent): Formatter and indenter using `tex-fmt`. The 4-space, 72-column configuration is embedded directly into the script; copying `tex-fmt.toml` into project repositories is explicitly forbidden to prevent configuration drift.
-- [tools/latex_check_conventions](tools/latex_check_conventions): Read-only static convention auditor. Verifies typed labels, BibLaTeX/Biber, label line layout, and figure structure.
+- [tools/latex_check_conventions](tools/latex_check_conventions) checks typed labels, BibLaTeX/Biber, label layout, figure structure, forbidden words and source layout.
 - [tools/tex_source.rb](tools/tex_source.rb): Shared LaTeX parser that strips comments and protects verbatim/listing environments.
 - [tools/git_latex_setup](tools/git_latex_setup): One-time, idempotent git setup for a paper repository (`git init` if needed, local git settings, the `git sync` alias, standard `.gitignore` patterns with PDFs under `figs/` kept addable, untracking of committed `*.bbl`/`*.bak`, and a remote/upstream check). Never commits or pushes. `-h` describes it in detail.
 - [tools/git_latex_sync](tools/git_latex_sync): Day-to-day sync with the paper's remote (Overleaf, GitHub, GitLab): ensure `.gitignore` does not block figures under `figs/` (including `.pdf` and `figs/pdf/`) or program files under `julia/`, stage with `git add -A` and verify those files are added, commit, show and merge coauthors' changes, guide conflict resolution file by file, compile-check with leeni (`l`) after a real merge, push. `-info` shows the remote and whether it is ahead without changing anything; `--all DIR...` runs it on every git repository under the directories without asking anything (a conflicted merge is undone) and lists the ones that failed; `-h` describes it in detail.

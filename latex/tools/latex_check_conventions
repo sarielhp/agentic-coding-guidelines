@@ -10,7 +10,7 @@ end
 
 # Read-only checks for conventions that can be verified without compiling TeX.
 module LatexCheckConventions
-  VERSION = '0.1.0'
+  VERSION = '0.2.0'
 
   RAW_REFERENCE = /\\(?:label|ref|eqref)\*?(?=\s*\{)/
   TYPED_LABEL = /\\[A-Za-z@]+lab\{[^{}]*\}/
@@ -24,12 +24,47 @@ module LatexCheckConventions
   CAPTION_START = /\\caption\*?(?=\s*[\[{])/
   CAPTIONED_FLOAT_ENVS = %w[figure figure* table table*].freeze
 
+  # List each spelling with the wording to suggest in the manuscript.
+  FORBIDDEN_WORDS = {
+    'abscissa' => '$x$-coordinate',
+    'abscissae' => '$x$-coordinates',
+    'abscissas' => '$x$-coordinates'
+  }.freeze
+  FORBIDDEN_WORD = /\b(?:#{Regexp.union(FORBIDDEN_WORDS.keys).source})\b/i
+  # Mask inline literals before splitting comments. A URL may contain a
+  # percent sign, and the prose after it still needs checking.
+  INLINE_LITERAL = /
+    \\(?:(?:url|path|nolinkurl|verb\*?|lstinline)(?![A-Za-z])
+         |mintinline[ \t]*(?:\[[^\]\n]*\])?[ \t]*\{[^{}\n]*\})
+    [ \t]*(?:\[[^\]\n]*\][ \t]*)?
+    (?:\{[^{}\n]*\}|(?<delimiter>[^\s{]).*?\k<delimiter>)
+  /x
+  # Keep visible text, including captions and the second argument of \href.
+  SOURCE_ARGUMENT = /
+    \\(?:[A-Za-z@]*(?:lab|refY?)|label|[A-Za-z]*cite[pt]?|begin|end|input|include|includegraphics|addbibresource)
+    \*?\s*(?:\[[^\]]*\]\s*)*\{[^{}]*\}
+  /x
+  MAIN_DOCUMENT = /\\(?:documentclass\b|begin\s*\{document\})/
+  BOOK_CLASS = /\\documentclass\s*(?:\[[^\]]*\]\s*)?\{(?:book|scrbook|tufte-book|memoir)\}/
+  CHAPTER = /\\chapter\s*[\[{]/
+  TEX_INPUT = /\\(?:input|include)\s*\{([^{}\\#]+)\}|\\input\s+([^\s{}\\#]+)/
+
   module_function
 
   def matches(code, pattern)
     code.to_enum(:scan, pattern).filter_map do
       match = Regexp.last_match
       match unless TexSource.escaped?(code, match.begin(0))
+    end
+  end
+
+  def forbidden_word_issues(code)
+    return [] unless code.match?(FORBIDDEN_WORD)
+
+    matches(code.gsub(SOURCE_ARGUMENT, ' '), FORBIDDEN_WORD).map do |match|
+      word = match[0]
+      replacement = FORBIDDEN_WORDS.fetch(word.downcase)
+      "Forbidden word #{word.inspect} must not be used. Write #{replacement} instead."
     end
   end
 
@@ -125,15 +160,23 @@ module LatexCheckConventions
     issues
   end
 
+  def source_lines(lines)
+    masked = lines.map { |line| line.gsub(INLINE_LITERAL, ' ') }
+    protected_lines = TexSource.protected_lines(masked.join)
+    masked.map.with_index do |line, index|
+      protected_lines[index] ? '' : TexSource.code_and_comment(line).first
+    end
+  end
+
   def check(path)
     lines = File.readlines(path)
-    protected_lines = TexSource.protected_lines(lines.join)
+    code_lines = source_lines(lines)
+    yield code_lines.join("\n") if block_given?
     stack = []
-    lines.each_with_index.flat_map do |line, index|
-      next [] if protected_lines[index]
+    code_lines.each_with_index.flat_map do |code, index|
+      next [] if code.empty?
 
-      code, = TexSource.code_and_comment(line)
-      issues = line_issues(code) + environment_issues(code, lines, index, stack)
+      issues = forbidden_word_issues(code) + line_issues(code) + environment_issues(code, lines, index, stack)
       issues.map { |issue| "#{path}:#{index + 1}: #{issue}" }
     end
   end
@@ -148,6 +191,76 @@ module LatexCheckConventions
 
   def default_tex_files
     Dir.glob('**/*.tex').reject { |path| excluded_path?(path) }.sort
+  end
+
+  # Inspect literal TeX inputs without opening any file named in the source.
+  def tex_inputs(code)
+    matches(code, TEX_INPUT).filter_map do |match|
+      name = (match[1] || match[2]).strip.delete_prefix('./')
+      next if name.empty?
+
+      name += '.tex' if File.extname(name).empty?
+      name if name.end_with?('.tex')
+    end.uniq
+  end
+
+  def chapter_warnings(path, inputs)
+    inputs.group_by { |name| File.dirname(name) }.each do |dir, files|
+      next if dir != '.' && files.one?
+
+      warn "#{path}: warning: give each chapter its own directory. Check #{files.join(', ')}."
+    end
+  end
+
+  def layout_warnings(path, inputs, chapters)
+    dir = File.dirname(path)
+    files = Dir.glob('*.tex', base: dir).select { |file| File.file?(File.join(dir, file)) }
+    unless files.include?('prefix.tex') && inputs.include?('prefix.tex')
+      warn "#{path}: warning: keep macros in prefix.tex and load it from the main file."
+    end
+
+    others = (files | inputs) - [File.basename(path), 'prefix.tex']
+    if chapters
+      chapter_warnings(path, others)
+    elsif others.any?
+      warn "#{path}: warning: splitting a paper is discouraged. Keep the full text in one main file " \
+           "and macros in prefix.tex. Extra sources: #{others.join(', ')}."
+    end
+  end
+
+  def check_layout(documents, chapter_files)
+    documents.keys.group_by { |path| File.dirname(path) }.each do |dir, mains|
+      next if mains.one?
+
+      warn "#{dir}: warning: keep one main file per directory. Found #{mains.join(', ')}."
+    end
+    documents.each do |path, (inputs, book)|
+      dir = File.dirname(path)
+      if chapter_files.key?(File.expand_path(path))
+        warn "#{path}: warning: move each chapter out of the main file into its own directory."
+        book = true
+      end
+      book ||= inputs.any? { |name| chapter_files.key?(File.expand_path(name, dir)) }
+      layout_warnings(path, inputs, book)
+    end
+  end
+
+  def check_manuscripts(targets, chapters)
+    documents = {}
+    chapter_files = {}
+    issues = targets.flat_map do |path|
+      check(path) do |code|
+        count = matches(code, CHAPTER).length
+        chapter_files[File.expand_path(path)] = true if count.positive?
+        if matches(code, MAIN_DOCUMENT).any?
+          documents[path] = [tex_inputs(code), chapters || matches(code, BOOK_CLASS).any?]
+        elsif count > 1
+          warn "#{path}: warning: give each chapter its own directory. Found #{count} chapters in this file."
+        end
+      end
+    end
+    check_layout(documents, chapter_files)
+    issues
   end
 
   def show_help
@@ -177,13 +290,21 @@ module LatexCheckConventions
              where the label must immediately follow \\caption{...}.
           5. Figure structure: Verifies figure paths point to figs/ and flags raw tikzpicture
              environments embedded directly in manuscripts (requires separate PDF figures).
+          6. Forbidden words: Reports whole words regardless of case, with a suggested
+             replacement. For example, "abscissa" must not be used. Write $x$-coordinate.
+          7. Source layout: Warns if a paper is split or lacks a shared prefix.tex.
+             Books, class notes and similar works should give each chapter its own
+             directory. Layout warnings alone do not change the exit status.
 
         Ignores verbatim/listings/minted blocks and comment lines via tex_source.rb.
+        Detects common book classes and chapter headings in the checked files.
+        Source layout checks use literal input and include paths without expanding macros.
 
       USAGE:
         latex_check_conventions [OPTIONS] [FILE.tex ...]
 
       OPTIONS:
+        --chapters        Use the chapter layout for class notes or custom book classes
         -V, --version     Print script version and exit
         -h, --help        Show this extended help message
 
@@ -195,8 +316,8 @@ module LatexCheckConventions
           - .*         (hidden files and directories)
 
       EXIT STATUS:
-        0 if no convention violations were found.
-        1 if any violations were reported.
+        0 if there are no errors, including when there are only layout warnings.
+        1 if forbidden words or other convention errors were found.
     HELP
     0
   end
@@ -217,7 +338,7 @@ module LatexCheckConventions
       return 0
     end
 
-    issues = targets.flat_map { |path| check(path) }
+    issues = check_manuscripts(targets, argv.include?('--chapters'))
     puts issues.empty? ? 'No convention violations found.' : issues.join("\n")
     issues.empty? ? 0 : 1
   end

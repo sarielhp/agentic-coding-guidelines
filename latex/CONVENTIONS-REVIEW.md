@@ -29,6 +29,9 @@ to change a working manuscript gratuitously.
 | Four explicit headings for every algorithm | Optional; normally omit | Use headings only for a long, complicated description. |
 | A few introductory sentences in each section | Default for substantive sections | A very short subsection may already explain its purpose in its first sentence. Avoid empty previews. |
 | Subsection titles and prose | Default | Prefer short, informative titles and direct statements. Avoid rhetorical questions and filler such as “we have that.” |
+| Word choice | Default | Use the simpler word when it conveys the same meaning. |
+| Forbidden words | Requirement | Follow [Section 5](GUIDELINES.md#5-prose-and-illustrations). The convention checker reports forbidden words and suggests replacements. |
+| Source layout | Strong default | Keep the entire paper in one main file and the macros in `prefix.tex`. Only books, class notes and similar works organized by chapter should split the text. Give each chapter its own directory. |
 | Economy of notation | Default | Introduce a symbol when it makes the argument easier to follow. |
 | Compact algorithm overview in Section 1 | Early overview is a default; exact placement is a project choice | The triangulation paper specifically requires Section 1. Other papers may need brief setup first. |
 | Key concepts in definition environments | Default for central, reused concepts | Define local notation inline. Do not create a separate environment for every variable. |

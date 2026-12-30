@@ -19,8 +19,14 @@ Report unavailable tools or blocked checks as incomplete, not as passes.
   concise; consecutive local helper lemmas may inherit a subsection's
   standing setup while stating any changed hypothesis explicitly.
 - [ ] **Organization and prose:** subsection titles are short and informative.
+  Use the simpler word when it conveys the same meaning. Resolve every
+  forbidden word reported by `latex_check_conventions`.
   Replace empty openings, rhetorical questions, and filler such as “we have
   that” with direct statements.
+- [ ] **Source layout.** Keep the whole paper in one main file and its
+  macros in `prefix.tex`. These should be the only two `.tex` files.
+  Only books, class notes and similar chapter-based works should split
+  the text, with a separate directory for each chapter.
 - [ ] **Required source formatting:** the normalization (`tools/latex_fix_layout`)
   and `tex-fmt` workflow ran using `tools/latex_indent` (copied directly from standards;
   copying `tex-fmt.toml` is explicitly forbidden) with its prescribed exclusions. The

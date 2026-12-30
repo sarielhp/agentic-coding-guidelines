@@ -12,6 +12,11 @@ global settings automatically.
   judgment; they do not require a permission request for each exception.
 - Prefer input/output, algorithm, correctness, then running time. Use headings
   only for long, complicated descriptions. Keep standard constructions concise.
+- Use the simpler word when it conveys the same meaning. Fix forbidden words
+  reported by `latex_check_conventions`.
+- Keep a paper in one main file with macros in `prefix.tex`. Only books,
+  class notes and similar works organized by chapter should split the text.
+  Give each chapter its own directory and share the root `prefix.tex`.
 - Apply the LaTeX standard tooling: normalize math delimiters and labels with
   `latex_fix_layout`, reindent with `latex_indent` (copy
   `/home/sariel/prog/standards/latex/tools/latex_indent` to `tools/latex_indent`

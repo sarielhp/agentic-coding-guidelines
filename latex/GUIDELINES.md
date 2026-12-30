@@ -184,6 +184,17 @@ construction depends on the operation currently being explained.
 
 ## 5. Prose and illustrations
 
+Use the simpler word whenever it conveys the same meaning. Keep a
+technical term when replacing it would lose precision.
+
+**Forbidden words.** “Abscissa” must not be used in manuscript prose,
+including headings, captions and tables. Write “$x$-coordinate” instead.
+Replace both “abscissae” and “abscissas” with “$x$-coordinates.”
+For a bound, “The centers differ horizontally by at most one” often
+reads more naturally. The
+[convention checker](tools/latex_check_conventions) reports each use
+with its file, line number and suggested replacement.
+
 Write the paper in the present tense, including previews of later sections
 and steps of a proof. Avoid future-tense promises such as “we will show.”
 Write “We show” or “Section 4 proves the bound.”
@@ -223,10 +234,19 @@ Apply the low-level conventions and tooling of this standard (see
 not discretionary exposition advice. Preserve metadata, citation targets, and
 label identities. Follow explicit project build and page-layout instructions.
 
-- Put imports, macros, theorem definitions, and reference helpers in `prefix.tex`
-  (starter template in [`templates/prefix.tex`](templates/prefix.tex)).
-  Keep the main file focused on the class, prefix input, bibliography resources,
-  metadata, and body. Split long manuscripts by meaningful sections.
+- **Keep a paper in one main file.** The paper directory should contain
+  exactly two LaTeX sources, the main file and [`prefix.tex`](templates/prefix.tex).
+  Put imports, macros, theorem definitions and reference helpers in
+  `prefix.tex`. Load it with `\input{prefix}` from the main file. Keep the
+  class, bibliography resources, metadata and the entire text there,
+  including all sections, proofs and appendices. Even for a long paper,
+  avoid putting sections in separate files or subdirectories.
+- **The only exception is a work organized by chapter**, such as a book
+  or class notes. Keep one main file and a shared `prefix.tex` at the
+  root. Give each chapter its own directory. For example, the main file
+  can load `\include{intro/chapter}` and `\include{graphs/chapter}`.
+  The [convention checker](tools/latex_check_conventions) reports layout
+  warnings separately from errors.
 - **Standard preamble defaults from `sariel.sty`:** unless a venue class
   controls the relevant styling, configure `prefix.tex` with `T1`/`lmodern`
   (under pdfLaTeX) or `fontspec`, `mleftright`, `hyperref` with `breaklinks`,
