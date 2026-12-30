@@ -2,6 +2,7 @@
 
 require 'date'
 require 'digest'
+require 'etc'
 require 'fileutils'
 require 'json'
 require 'open3'
@@ -401,10 +402,11 @@ module Tooling
       raise "installation target must be absolute: #{destination}" unless destination.start_with?('/')
       raise "installation target is a directory: #{destination}" if File.directory?(destination)
 
-      if File.symlink?(destination)
-        valid_link = link && File.realpath(destination) == File.expand_path(source)
-        raise "installation target is an unrelated symlink: #{destination}" unless valid_link
-      end
+      next unless File.symlink?(destination)
+
+      valid_link = (link && File.realpath(destination) == File.expand_path(source)) ||
+                   (!link && arch_symlink?(destination) && bin_installer_for(destination))
+      raise "installation target is an unrelated symlink: #{destination}" unless valid_link
     end
     script('build')
     selected.each { |source, destination| install_artifact(source, destination, link) }
@@ -413,9 +415,35 @@ module Tooling
 
   # True when destination already holds built's bytes and permissions.
   def installed?(built, destination)
-    File.file?(destination) && !File.symlink?(destination) &&
-      Digest::SHA256.file(built) == Digest::SHA256.file(destination) &&
-      File.stat(built).mode == File.stat(destination).mode
+    actual = arch_installed_path(destination)
+    return false unless File.file?(actual) && Digest::SHA256.file(built) == Digest::SHA256.file(actual)
+    return File.executable?(actual) unless actual == destination
+
+    !File.symlink?(destination) && File.stat(built).mode == File.stat(actual).mode
+  end
+
+  def install_via_bin_installer(installer, built, destination)
+    ok = system(installer, '--dir', File.dirname(destination), '--name', File.basename(destination), built)
+    raise "install_bin failed: #{destination}" unless ok
+  end
+
+  def bin_installer_for(destination)
+    dir = File.dirname(destination)
+    return nil unless File.exist?(File.join(dir, '_arch_exec'))
+
+    [File.join(dir, 'install_bin'), File.expand_path('~/bin/install_bin')].find { |path| File.executable?(path) }
+  end
+
+  def arch_symlink?(destination)
+    File.symlink?(destination) && File.readlink(destination) == '_arch_exec'
+  end
+
+  def arch_installed_path(destination)
+    return destination unless arch_symlink?(destination)
+
+    uname = Etc.uname
+    platform = "#{uname[:sysname].downcase}-#{uname[:machine]}"
+    File.join(File.dirname(destination), 'arch', platform, File.basename(destination))
   end
 
   # Copies built beside destination and renames it into place, so a running
@@ -443,10 +471,14 @@ module Tooling
     unless link
       return puts("#{destination} is already up to date") if installed?(built, destination)
 
-      replace_file(built, destination)
+      installer = bin_installer_for(destination)
+      installer ? install_via_bin_installer(installer, built, destination) : replace_file(built, destination)
     end
-    raise "installed artifact mismatch: #{destination}" unless expected == Digest::SHA256.file(destination).hexdigest
-    raise "installed permissions mismatch: #{destination}" unless File.stat(built).mode == File.stat(destination).mode
+    actual = link ? destination : arch_installed_path(destination)
+    raise "installed artifact mismatch: #{destination}" unless expected == Digest::SHA256.file(actual).hexdigest
+
+    mode_ok = actual == destination ? File.stat(built).mode == File.stat(actual).mode : File.executable?(actual)
+    raise "installed permissions mismatch: #{destination}" unless mode_ok
   end
 
   # True when HEAD is the bump commit of the current version and the upstream

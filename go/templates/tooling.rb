@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'digest'
+require 'etc'
 require 'fileutils'
 require 'json'
 require 'open3'
@@ -497,27 +498,68 @@ module Tooling
     sources = artifacts
     targets.each_key { |source| raise "installation source is not a declared artifact: #{source}" unless sources.key?(source) }
     script('build')
-    targets.each do |source, destination|
-      built = contained_path(source)
-      raise "installation target must be absolute: #{destination}" unless destination.start_with?('/')
-      raise "installation target cannot be a symlink: #{destination}" if File.symlink?(destination)
-      raise "installation target cannot be a directory: #{destination}" if File.directory?(destination)
-
-      FileUtils.mkdir_p(File.dirname(destination))
-      next puts("#{destination} is already up to date") if installed?(built, destination)
-
-      replace_file(built, destination)
-      raise "installed artifact mismatch: #{destination}" unless Digest::SHA256.file(built) == Digest::SHA256.file(destination)
-      raise "installed permissions mismatch: #{destination}" unless File.stat(built).mode == File.stat(destination).mode
-    end
+    targets.each { |source, destination| install_target(contained_path(source), destination) }
     puts 'Installation verified'
+  end
+
+  def install_target(built, destination)
+    raise "installation target must be absolute: #{destination}" unless destination.start_with?('/')
+    raise "installation target cannot be a directory: #{destination}" if File.directory?(destination)
+
+    installer = bin_installer_for(destination)
+    if File.symlink?(destination) && !(installer && arch_symlink?(destination))
+      raise "installation target cannot be a symlink: #{destination}"
+    end
+    return puts("#{destination} is already up to date") if installed?(built, destination)
+
+    if installer
+      install_via_bin_installer(installer, built, destination)
+    else
+      FileUtils.mkdir_p(File.dirname(destination))
+      replace_file(built, destination)
+    end
+    verify_installed_target(built, destination)
+  end
+
+  def verify_installed_target(built, destination)
+    actual = arch_installed_path(destination)
+    raise "installed artifact mismatch: #{destination}" unless Digest::SHA256.file(built) == Digest::SHA256.file(actual)
+
+    mode_ok = actual == destination ? File.stat(built).mode == File.stat(actual).mode : File.executable?(actual)
+    raise "installed permissions mismatch: #{destination}" unless mode_ok
+  end
+
+  def install_via_bin_installer(installer, built, destination)
+    ok = system(installer, '--dir', File.dirname(destination), '--name', File.basename(destination), built)
+    raise "install_bin failed: #{destination}" unless ok
+  end
+
+  def bin_installer_for(destination)
+    dir = File.dirname(destination)
+    return nil unless File.exist?(File.join(dir, '_arch_exec'))
+
+    [File.join(dir, 'install_bin'), File.expand_path('~/bin/install_bin')].find { |path| File.executable?(path) }
+  end
+
+  def arch_symlink?(destination)
+    File.symlink?(destination) && File.readlink(destination) == '_arch_exec'
+  end
+
+  def arch_installed_path(destination)
+    return destination unless arch_symlink?(destination)
+
+    uname = Etc.uname
+    platform = "#{uname[:sysname].downcase}-#{uname[:machine]}"
+    File.join(File.dirname(destination), 'arch', platform, File.basename(destination))
   end
 
   # True when destination already holds built's bytes and permissions.
   def installed?(built, destination)
-    File.file?(destination) && !File.symlink?(destination) &&
-      Digest::SHA256.file(built) == Digest::SHA256.file(destination) &&
-      File.stat(built).mode == File.stat(destination).mode
+    actual = arch_installed_path(destination)
+    return false unless File.file?(actual) && Digest::SHA256.file(built) == Digest::SHA256.file(actual)
+    return File.executable?(actual) unless actual == destination
+
+    !File.symlink?(destination) && File.stat(built).mode == File.stat(actual).mode
   end
 
   # Copies built beside destination and renames it into place, so a running

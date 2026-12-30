@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require 'etc'
 require_relative 'tmp_env'
 require_relative 'tooling_fixture'
 
@@ -315,6 +316,42 @@ module LifecycleContract
   # `tools/release --help` once committed pending work as "--help", bumped the
   # version and pushed. Help must print and run nothing, wherever the flag sits;
   # a message that looks like an option must be refused before anything runs.
+  def test_install_uses_install_bin_when_present
+    bin_dir = File.join(@tmp, 'arch_bin')
+    FileUtils.mkdir_p(bin_dir)
+    File.write(File.join(bin_dir, '_arch_exec'), "#!/usr/bin/env ruby\n")
+    File.chmod(0o555, File.join(bin_dir, '_arch_exec'))
+    platform = "#{Etc.uname[:sysname].downcase}-#{Etc.uname[:machine]}"
+    install_bin = File.join(bin_dir, 'install_bin')
+    File.write(install_bin, <<~RUBY)
+      #!#{RbConfig.ruby}
+      require 'fileutils'
+      require 'optparse'
+      opts = {}
+      parser = OptionParser.new do |o|
+        o.on('--dir D') { |v| opts[:dir] = v }
+        o.on('--name N') { |v| opts[:name] = v }
+      end
+      parser.parse!
+      arch = File.join(opts[:dir], 'arch', #{platform.inspect})
+      FileUtils.mkdir_p(arch)
+      dest = File.join(arch, opts[:name])
+      FileUtils.cp(ARGV.fetch(0), dest)
+      File.chmod(0o755, dest)
+      link = File.join(opts[:dir], opts[:name])
+      FileUtils.rm_f(link)
+      File.symlink('_arch_exec', link)
+    RUBY
+    File.chmod(0o755, install_bin)
+    target = File.join(bin_dir, File.basename(artifact))
+    setting('INSTALL_TARGETS', "{ #{artifact.inspect} => #{target.inspect} }.freeze")
+    succeeds('install')
+    arch_file = File.join(bin_dir, 'arch', platform, File.basename(target))
+    assert_equal File.binread(File.join(@repo, artifact)), File.binread(arch_file)
+    assert_equal '_arch_exec', File.readlink(target)
+    assert_match(/already up to date/, succeeds('install'))
+  end
+
   def test_help_runs_nothing_and_option_like_messages_are_refused
     write('change.txt', 'pending')
     state = [git('rev-parse', 'HEAD'), git('status', '--porcelain')]
