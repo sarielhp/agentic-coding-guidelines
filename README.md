@@ -5,6 +5,7 @@
 [![Ruby Standards](https://img.shields.io/badge/Language-Ruby-CC342D?style=flat&logo=ruby)](ruby/GUIDELINES.md)
 [![Julia Standards](https://img.shields.io/badge/Language-Julia-9558B2?style=flat&logo=julia)](julia/GUIDELINES.md)
 [![Java Standards](https://img.shields.io/badge/Language-Java-ED8B00?style=flat&logo=openjdk)](java/GUIDELINES.md)
+[![Kotlin Standards](https://img.shields.io/badge/Language-Kotlin-7F52FF?style=flat&logo=kotlin)](kotlin/GUIDELINES.md)
 [![Review Cycle](https://img.shields.io/badge/Workflow-Review%20Cycle-8A2BE2?style=flat)](workflow/README.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
@@ -89,6 +90,11 @@ agentic-coding-guidelines/
 │   │   ├── analysis_support.rb # Required wrapper support
 │   │   └── java-install-tools # Pinned analyzer installer into a user prefix (separately authorized)
 │   └── templates/            # checkstyle.xml, pmd-ruleset.xml, AGENTS_SNIPPET.md (lifecycle tools not yet provided)
+├── kotlin/
+│   ├── README.md             # Kotlin & Android quick reference & enforcement stack
+│   ├── GUIDELINES.md         # Cognitive limits, Compose, coroutines, JNI/off-heap rules & drift policy
+│   ├── RATIONALE.md          # Why Detekt + compose-rules replace a custom AST parser
+│   └── templates/            # detekt.yml, editorconfig, AGENTS_SNIPPET.md
 ├── julia/
 │   ├── README.md             # Julia quick reference & CLI usage
 │   ├── GUIDELINES.md         # Canonical Operational Guide (agent & human ready)
@@ -289,6 +295,11 @@ Add the directives to your AI prompt or system instructions:
 - **Guidelines**: Follow `~/prog/standards/java/GUIDELINES.md` for cognitive limits (depth <= 4, branches <= 15, flat switch counts once), method/file tiers, null and exception boundaries, and EDT rules.
 - **Rationale**: Consult `~/prog/standards/java/RATIONALE.md` for the Java-specific agent traps (swallowed exceptions, field smuggling, ceremony classes, blocked EDT).
 - **Validation**: Enforce compliance before committing using `java-audit --strict` and `java-static-analysis` (Checkstyle, PMD, osv-scanner; SpotBugs on release).
+
+## Kotlin / Android Engineering Standards
+- **Guidelines**: Follow `~/prog/standards/kotlin/GUIDELINES.md` for cognitive limits (depth <= 4, cognitive complexity <= 15, tiers 110/160/200/250), flat guard-clause returns (no `else` after terminal statements, no `return if (...) ... else ...`), coroutines, Compose hygiene, and native/JNI safety.
+- **Rationale**: Consult `~/prog/standards/kotlin/RATIONALE.md` for why Detekt + `io.nlopez.compose.rules:detekt` + Spotless (`ktlint`) + Android Lint replace a custom `kotlin-audit` parser.
+- **Controlled Drift**: Projects may diverge intentionally when local constraints require it; record divergences in the project's `AGENTS.md` Drift Log.
 
 ## Autonomous Review & Remediation Loop
 - **Engine**: Execute closed-loop review and remediation using `review-cycle` (installed from `~/prog/26/ruby/review_cycle` via its `tools/install --link review-cycle`).
